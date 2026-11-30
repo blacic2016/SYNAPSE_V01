@@ -178,9 +178,10 @@ $action = $_POST['action'] ?? $_GET['action'] ?? '';
 try {
     switch ($action) {
         case 'list':
-            // Listar diagramas con info de CIs si están asociados
+            // Listar diagramas con info de CIs si están asociados y datos geográficos
             $stmt = $pdo->query("
                 SELECT vd.id, vd.title, vd.description, vd.filename_original, vd.updated_at, vd.ci_instance_id,
+                       vd.client, vd.city, vd.location, vd.device_name,
                        ci.hostname AS ci_hostname, ci.ci_unique AS ci_unique, cat.name AS category_name
                 FROM visio_diagrams vd
                 LEFT JOIN ci_instances ci ON vd.ci_instance_id = ci.id
@@ -191,10 +192,10 @@ try {
             foreach ($diagrams as &$diag) {
                 if (!empty($diag['ci_instance_id'])) {
                     $cli = getCIClientInfo($pdo, $diag['ci_instance_id']);
-                    $diag['client_name'] = $cli ? $cli['name'] : null;
+                    $diag['client_name'] = $cli ? $cli['name'] : ($diag['client'] ?? null);
                     $diag['client_ci_id'] = $cli ? $cli['id'] : null;
                 } else {
-                    $diag['client_name'] = null;
+                    $diag['client_name'] = $diag['client'] ?? null;
                     $diag['client_ci_id'] = null;
                 }
             }
@@ -222,10 +223,10 @@ try {
             }
             if (!empty($diagram['ci_instance_id'])) {
                 $cli = getCIClientInfo($pdo, $diagram['ci_instance_id']);
-                $diagram['client_name'] = $cli ? $cli['name'] : null;
+                $diagram['client_name'] = $cli ? $cli['name'] : ($diagram['client'] ?? null);
                 $diagram['client_ci_id'] = $cli ? $cli['id'] : null;
             } else {
-                $diagram['client_name'] = null;
+                $diagram['client_name'] = $diagram['client'] ?? null;
                 $diagram['client_ci_id'] = null;
             }
             echo json_encode(['success' => true, 'diagram' => $diagram]);
@@ -239,6 +240,10 @@ try {
             $filename_original = trim($_POST['filename_original'] ?? '');
             $ci_instance_id = (isset($_POST['ci_instance_id']) && $_POST['ci_instance_id'] !== '') ? (int)$_POST['ci_instance_id'] : null;
             $imageData = $_POST['image_data'] ?? null;
+            $client = trim($_POST['client'] ?? '');
+            $city = strtoupper(trim($_POST['city'] ?? ''));
+            $location = trim($_POST['location'] ?? '');
+            $device_name = trim($_POST['device_name'] ?? '');
 
             if (empty($title)) {
                 echo json_encode(['success' => false, 'error' => 'El título es requerido.']);
@@ -254,19 +259,20 @@ try {
                 $stmt = $pdo->prepare("
                     UPDATE visio_diagrams 
                     SET title = ?, description = ?, xml_content = ?, filename_original = ?, ci_instance_id = ?,
+                        client = ?, city = ?, location = ?, device_name = ?,
                         image_data = COALESCE(?, image_data) 
                     WHERE id = ?
                 ");
-                $stmt->execute([$title, $description, $xml, $filename_original, $ci_instance_id, $imageData, $id]);
+                $stmt->execute([$title, $description, $xml, $filename_original, $ci_instance_id, $client, $city, $location, $device_name, $imageData, $id]);
                 $diagramId = $id;
                 $msg = 'Diagrama actualizado correctamente.';
             } else {
                 // Crear
                 $stmt = $pdo->prepare("
-                    INSERT INTO visio_diagrams (title, description, xml_content, filename_original, ci_instance_id, image_data) 
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO visio_diagrams (title, description, xml_content, filename_original, ci_instance_id, client, city, location, device_name, image_data) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
-                $stmt->execute([$title, $description, $xml, $filename_original, $ci_instance_id, $imageData]);
+                $stmt->execute([$title, $description, $xml, $filename_original, $ci_instance_id, $client, $city, $location, $device_name, $imageData]);
                 $diagramId = $pdo->lastInsertId();
                 $msg = 'Diagrama creado y guardado correctamente.';
             }
@@ -279,6 +285,53 @@ try {
             $stmtHistory->execute([$diagramId, $title, $description, $xml]);
 
             echo json_encode(['success' => true, 'message' => $msg, 'id' => $diagramId]);
+            break;
+
+        case 'update_link':
+            $id = (int)($_POST['id'] ?? 0);
+            $client = trim($_POST['client'] ?? '');
+            $city = strtoupper(trim($_POST['city'] ?? ''));
+            $location = trim($_POST['location'] ?? '');
+            $device_name = trim($_POST['device_name'] ?? '');
+
+            if ($id <= 0) {
+                echo json_encode(['success' => false, 'error' => 'ID inválido.']);
+                exit();
+            }
+
+            $stmt = $pdo->prepare("
+                UPDATE visio_diagrams 
+                SET client = ?, city = ?, location = ?, device_name = ?
+                WHERE id = ?
+            ");
+            $stmt->execute([$client, $city, $location, $device_name, $id]);
+            echo json_encode(['success' => true, 'message' => 'Vinculación guardada correctamente.']);
+            break;
+
+        case 'get_geo_catalog':
+            // Catálogo jerárquico para vinculación en cascada y auto-completado
+            $stmt = $pdo->query("
+                SELECT DISTINCT client, ciudad, location 
+                FROM manual_portmap_surveys 
+                WHERE location IS NOT NULL AND location != ''
+                ORDER BY client ASC, ciudad ASC, location ASC
+            ");
+            $locations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Lista de equipos/dispositivos por localidad
+            $stmt_dev = $pdo->query("
+                SELECT DISTINCT location, device_name 
+                FROM manual_portmap_surveys 
+                WHERE device_name IS NOT NULL AND device_name != ''
+                ORDER BY location ASC, device_name ASC
+            ");
+            $devices = $stmt_dev->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                'success' => true,
+                'locations' => $locations,
+                'devices' => $devices
+            ]);
             break;
 
         case 'delete':
@@ -325,6 +378,10 @@ try {
             $title = trim($_POST['title'] ?? '');
             $description = trim($_POST['description'] ?? '');
             $ci_instance_id = (isset($_POST['ci_instance_id']) && $_POST['ci_instance_id'] !== '') ? (int)$_POST['ci_instance_id'] : null;
+            $client = trim($_POST['client'] ?? '');
+            $city = strtoupper(trim($_POST['city'] ?? ''));
+            $location = trim($_POST['location'] ?? '');
+            $device_name = trim($_POST['device_name'] ?? '');
 
             if ($id <= 0) {
                 echo json_encode(['success' => false, 'error' => 'ID de diagrama inválido.']);
@@ -337,11 +394,12 @@ try {
 
             $stmt = $pdo->prepare("
                 UPDATE visio_diagrams 
-                SET title = ?, description = ?, ci_instance_id = ? 
+                SET title = ?, description = ?, ci_instance_id = ?,
+                    client = ?, city = ?, location = ?, device_name = ?
                 WHERE id = ?
             ");
-            $stmt->execute([$title, $description, $ci_instance_id, $id]);
-            echo json_encode(['success' => true, 'message' => 'Diagrama y asociación a CI actualizados correctamente.']);
+            $stmt->execute([$title, $description, $ci_instance_id, $client, $city, $location, $device_name, $id]);
+            echo json_encode(['success' => true, 'message' => 'Diagrama y vinculaciones actualizados correctamente.']);
             break;
 
         case 'list_cis':

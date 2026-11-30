@@ -17,6 +17,7 @@ require_once __DIR__ . '/partials/header.php';
 $pdo = getPDO();
 
 $category_id = isset($_GET['category_id']) ? (int)$_GET['category_id'] : 0;
+$client_filter = trim($_GET['cliente'] ?? $_GET['client'] ?? '');
 $category_name_title = 'Todos los CIs';
 
 if ($category_id > 0) {
@@ -28,21 +29,42 @@ if ($category_id > 0) {
     }
 }
 
-// Métricas clave (KPIs) instantáneas para la cabecera
-$total_cis_count = (int)$pdo->query("SELECT COUNT(*) FROM ci_instances")->fetchColumn();
+// Métricas clave (KPIs) instantáneas para la cabecera (con soporte de filtro por cliente)
+$client_sql_cond = "";
+$client_sql_params = [];
+if (!empty($client_filter)) {
+    $client_sql_cond = " WHERE (UPPER(JSON_UNQUOTE(JSON_EXTRACT(attributes_json, '$.client'))) LIKE ? OR UPPER(hostname) LIKE ?)";
+    $client_sql_params = ['%' . strtoupper($client_filter) . '%', '%' . strtoupper($client_filter) . '%'];
+}
+
+$stmt_tot = $pdo->prepare("SELECT COUNT(*) FROM ci_instances" . $client_sql_cond);
+$stmt_tot->execute($client_sql_params);
+$total_cis_count = (int)$stmt_tot->fetchColumn();
+
 $total_cats_count = (int)$pdo->query("SELECT COUNT(*) FROM ci_categories")->fetchColumn();
-$cis_with_ip_count = (int)$pdo->query("SELECT COUNT(*) FROM ci_instances WHERE ip_address IS NOT NULL AND TRIM(ip_address) != ''")->fetchColumn();
-$cis_zabbix_count = (int)$pdo->query("SELECT COUNT(*) FROM ci_instances WHERE source = 'zabbix' OR (zabbix_host_id IS NOT NULL AND zabbix_host_id > 0)")->fetchColumn();
+
+$stmt_ip = $pdo->prepare("SELECT COUNT(*) FROM ci_instances WHERE ip_address IS NOT NULL AND TRIM(ip_address) != ''" . (!empty($client_filter) ? " AND (UPPER(JSON_UNQUOTE(JSON_EXTRACT(attributes_json, '$.client'))) LIKE ? OR UPPER(hostname) LIKE ?)" : ""));
+$stmt_ip->execute($client_sql_params);
+$cis_with_ip_count = (int)$stmt_ip->fetchColumn();
+
+$stmt_zb = $pdo->prepare("SELECT COUNT(*) FROM ci_instances WHERE (source = 'zabbix' OR (zabbix_host_id IS NOT NULL AND zabbix_host_id > 0))" . (!empty($client_filter) ? " AND (UPPER(JSON_UNQUOTE(JSON_EXTRACT(attributes_json, '$.client'))) LIKE ? OR UPPER(hostname) LIKE ?)" : ""));
+$stmt_zb->execute($client_sql_params);
+$cis_zabbix_count = (int)$stmt_zb->fetchColumn();
 
 // CIs iniciales para renderizado inmediato en servidor
-$stmt_initial_cis = $pdo->query("
+$sql_init_cis = "
     SELECT i.*, c.name as category_name, c.icon as category_icon, u.username as creator_name, p.hostname as parent_ci_name
     FROM ci_instances i 
     JOIN ci_categories c ON i.category_id = c.id 
     LEFT JOIN users u ON i.created_by = u.id
     LEFT JOIN ci_instances p ON i.parent_ci_id = p.id
-    ORDER BY i.hostname ASC
-");
+";
+if (!empty($client_filter)) {
+    $sql_init_cis .= " WHERE (UPPER(JSON_UNQUOTE(JSON_EXTRACT(i.attributes_json, '$.client'))) LIKE ? OR UPPER(i.hostname) LIKE ?)";
+}
+$sql_init_cis .= " ORDER BY i.hostname ASC";
+$stmt_initial_cis = $pdo->prepare($sql_init_cis);
+$stmt_initial_cis->execute($client_sql_params);
 $initial_cis = $stmt_initial_cis->fetchAll(PDO::FETCH_ASSOC);
 
 // Categorías completas con conteo directo
@@ -55,6 +77,10 @@ $stmt_all_cats = $pdo->query("
 $initial_categories = $stmt_all_cats->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
+<script>
+const CLIENT_FILTER = '<?php echo addslashes($client_filter); ?>';
+</script>
+
 <!-- Contenedor Principal con Distribución y Estilos Premium -->
 <div class="container-fluid pt-3 pb-5 px-3 px-md-4">
     
@@ -66,12 +92,24 @@ $initial_categories = $stmt_all_cats->fetchAll(PDO::FETCH_ASSOC);
                     <i class="fas fa-cubes text-primary fa-2x"></i>
                 </div>
                 <div>
-                    <h4 class="font-weight-bold mb-0 text-dark">Inventario CMDB</h4>
+                    <div class="d-flex align-items-center">
+                        <h4 class="font-weight-bold mb-0 text-dark">Inventario CMDB</h4>
+                        <?php if (!empty($client_filter)): ?>
+                            <span class="badge badge-pill text-white ml-2 px-3 py-1 font-weight-bold shadow-xs" style="background: #ff5c05; font-size: 0.8rem; letter-spacing: 0.5px;">
+                                <i class="fas fa-building mr-1"></i>CLIENTE: <?php echo htmlspecialchars(strtoupper($client_filter)); ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
                     <p class="text-muted small mb-0">Gestión unificada de Elementos de Configuración, dependencias y relaciones técnicas</p>
                 </div>
             </div>
         </div>
         <div class="d-flex align-items-center flex-wrap gap-2">
+            <?php if (strtoupper($client_filter) === 'VILASECA'): ?>
+                <a href="<?php echo PUBLIC_URL_PREFIX; ?>/clientes/vilaseca/index.php" class="btn btn-outline-warning shadow-sm mr-2 btn-action-top font-weight-bold" style="border-color:#ff5c05; color:#ff5c05;">
+                    <i class="fas fa-chart-line mr-1"></i> Dashboard Vilaseca
+                </a>
+            <?php endif; ?>
             <a href="ci_business_view.php" class="btn btn-outline-info shadow-sm mr-2 btn-action-top">
                 <i class="fas fa-project-diagram mr-1"></i> Business View
             </a>
@@ -80,6 +118,9 @@ $initial_categories = $stmt_all_cats->fetchAll(PDO::FETCH_ASSOC);
                     <i class="fas fa-layer-group mr-1"></i> Categorías CMDB
                 </a>
             <?php endif; ?>
+            <button type="button" id="btn-sync-cmdb-pm" onclick="syncCmdbFromPortmapping()" class="btn btn-primary shadow-sm mr-2 btn-action-top font-weight-bold" title="Sincronizar todos los equipos, ubicaciones, imágenes y puertos desde Portmapping">
+                <i class="fas fa-sync-alt mr-1"></i> Sincronizar CMDB
+            </button>
             <button type="button" id="btn-nuevo-ci" onclick="openCreateCIModal(<?php echo $category_id; ?>)" class="btn btn-success shadow-sm btn-action-top font-weight-bold">
                 <i class="fas fa-plus-circle mr-1.5"></i> Nuevo CI
             </button>
@@ -87,6 +128,112 @@ $initial_categories = $stmt_all_cats->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
     <!-- Fila de Tarjetas de Métricas (KPIs Interactivos) -->
+    <!-- BARRA DE FILTROS ANIDADOS CMDB (CIUDAD, LOCALIDAD, CUARTO) -->
+    <div class="card border shadow-xs mb-3 p-3" id="ci_cascade_filters_bar" style="border-radius: 12px;">
+        <div class="row align-items-end" style="row-gap: 8px;">
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-city text-primary mr-1"></i>1. Ciudad</label>
+                <select id="ci_flt_city" class="form-control form-control-sm" onchange="onCiCascadeFilter('city')">
+                    <option value="">Todas las Ciudades</option>
+                </select>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Localidad / Sede</label>
+                <select id="ci_flt_location" class="form-control form-control-sm" onchange="onCiCascadeFilter('location')">
+                    <option value="">Todas las Localidades</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-door-open text-info mr-1"></i>3. Cuarto / Área</label>
+                <select id="ci_flt_area" class="form-control form-control-sm" onchange="onCiCascadeFilter('area')">
+                    <option value="">Todos los Cuartos</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-block font-weight-bold" onclick="resetCiCascadeFilters()">
+                    <i class="fas fa-undo mr-1"></i> Limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+    async function syncCmdbFromPortmapping() {
+        const btn = document.getElementById('btn-sync-cmdb-pm');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Sincronizando...'; }
+        try {
+            const fd = new FormData();
+            fd.append('cliente', <?php echo json_encode($client_filter ?: 'VILASECA'); ?>);
+            const r = await fetch('api_portmapping.php?action=sync_all_surveys_to_cmdb', { method: 'POST', body: fd });
+            const d = await r.json();
+            if (d.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'CMDB Sincronizada',
+                    text: `Procesados: ${d.stats.total} | Creados: ${d.stats.created} | Actualizados: ${d.stats.updated}`,
+                    timer: 2600,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('Error', d.error || 'No se pudo sincronizar', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Error de red al sincronizar CMDB', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt mr-1"></i> Sincronizar CMDB'; }
+        }
+    }
+
+    function initCiCascadeFilters() {
+        const rows = Array.from(document.querySelectorAll('#ci-table tbody tr, table.table tbody tr')).filter(tr => tr.querySelector('td'));
+        const cities = new Set(), locs = new Set(), areas = new Set();
+        rows.forEach(tr => {
+            const txt = (tr.innerText || '').toUpperCase();
+            // Extraer atributos de ubicación si están presentes en la fila
+            const cityMatch = txt.match(/GUAYAQUIL|QUITO|MANTA|BABAHOYO|DAULE|CUENCA|AMBATO|MACHALA|PEDRO CARBO/);
+            const city = tr.dataset.city || (cityMatch ? cityMatch[0] : '');
+            if (city) { tr.dataset.city = city; cities.add(city); }
+            const badges = Array.from(tr.querySelectorAll('.badge')).map(b => b.innerText.trim());
+            const rackBadge = badges.find(b => /RACK|DC|OFICINA|CAM|CAF|BODEGA/i.test(b)) || '';
+            if (rackBadge && !tr.dataset.area) { tr.dataset.area = rackBadge; areas.add(rackBadge); }
+            const locEl = tr.querySelector('[title*="Localidad"], [title*="Ubicación"]');
+            const loc = tr.dataset.location || (locEl ? locEl.innerText.trim() : '');
+            if (loc) { tr.dataset.location = loc; locs.add(loc); }
+        });
+        const fill = (id, set, lbl) => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const arr = Array.from(set).sort();
+            sel.innerHTML = `<option value="">${lbl} (${arr.length})</option>` + arr.map(v => `<option value="${v}">${v}</option>`).join('');
+        };
+        fill('ci_flt_city', cities, 'Todas las Ciudades');
+        fill('ci_flt_location', locs, 'Todas las Localidades');
+        fill('ci_flt_area', areas, 'Todos los Cuartos / Racks');
+    }
+
+    function onCiCascadeFilter() {
+        const c = (document.getElementById('ci_flt_city')?.value || '').toUpperCase();
+        const l = (document.getElementById('ci_flt_location')?.value || '').toUpperCase();
+        const a = (document.getElementById('ci_flt_area')?.value || '').toUpperCase();
+        const rows = Array.from(document.querySelectorAll('#ci-table tbody tr, table.table tbody tr')).filter(tr => tr.querySelector('td'));
+        rows.forEach(tr => {
+            const txt = (tr.innerText || '').toUpperCase();
+            const okC = !c || txt.includes(c);
+            const okL = !l || txt.includes(l);
+            const okA = !a || txt.includes(a);
+            tr.style.display = (okC && okL && okA) ? '' : 'none';
+        });
+    }
+
+    function resetCiCascadeFilters() {
+        ['ci_flt_city', 'ci_flt_location', 'ci_flt_area'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        onCiCascadeFilter();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initCiCascadeFilters, 400));
+    </script>
     <div class="row mb-3" id="kpi-cards-row">
         <!-- KPI 1: Total CIs -->
         <div class="col-xl-3 col-sm-6 mb-2 mb-xl-0">
@@ -4015,6 +4162,9 @@ function selectConfigItemCategory(nodeId, nodeName) {
     }
 
     let url = 'api_ci.php?action=get_instances';
+    if (typeof CLIENT_FILTER !== 'undefined' && CLIENT_FILTER) {
+        url += '&client=' + encodeURIComponent(CLIENT_FILTER);
+    }
     if (nodeId > 0) {
         url += '&category_id=' + nodeId;
     }

@@ -598,7 +598,8 @@ function applyAllFilters() {
 
     const allDevs = VL_SERVER_DATA.all_devices || [];
 
-    // Capturar valores preliminares de los 5 filtros
+    // Capturar valores preliminares de los filtros
+    let selCity = $('#vl-filter-city').val() || 'all';
     let selLoc = $('#vl-filter-location').val() || 'all';
     let selArea = $('#vl-filter-area').val() || 'all';
     let selRack = $('#vl-filter-rack').val() || 'all';
@@ -606,9 +607,10 @@ function applyAllFilters() {
     let selSearch = ($('#vl-filter-search').val() || '').toLowerCase().trim();
 
     // 1. Concatenación inteligente de opciones en los selectores desplegables
-    updateConcatenatedDropdowns(allDevs, selLoc, selArea, selRack, selType, selSearch);
+    updateConcatenatedDropdowns(allDevs, selCity, selLoc, selArea, selRack, selType, selSearch);
 
     // Re-leer valores finales por si alguno se reseteó a 'all' al no ser válido para la combinación
+    selCity = $('#vl-filter-city').val() || 'all';
     selLoc = $('#vl-filter-location').val() || 'all';
     selArea = $('#vl-filter-area').val() || 'all';
     selRack = $('#vl-filter-rack').val() || 'all';
@@ -616,6 +618,7 @@ function applyAllFilters() {
 
     // Actualizar indicador visual de filtros activos
     let activeCount = 0;
+    if (selCity !== 'all') activeCount++;
     if (selLoc !== 'all') activeCount++;
     if (selArea !== 'all') activeCount++;
     if (selRack !== 'all') activeCount++;
@@ -632,6 +635,7 @@ function applyAllFilters() {
     // 2. Obtener lista de equipos que cumplen TODOS los criterios
     const searchTokens = selSearch ? selSearch.split(/\s+/) : [];
     g_currentFilteredDevices = allDevs.filter(d => {
+        if (selCity !== 'all' && (d.city || d.ciudad || '') !== selCity) return false;
         if (selLoc !== 'all' && (d.location || '') !== selLoc) return false;
         if (selArea !== 'all' && (d.area || '') !== selArea) return false;
         if (selRack !== 'all' && (d.rack || '') !== selRack) return false;
@@ -666,16 +670,32 @@ function applyAllFilters() {
 }
 
 // Concatenación inteligente de filtros (Faceted Filtering)
-function updateConcatenatedDropdowns(allDevs, curLoc, curArea, curRack, curType, curSearch) {
+function updateConcatenatedDropdowns(allDevs, curCity, curLoc, curArea, curRack, curType, curSearch) {
     const searchTokens = curSearch ? curSearch.split(/\s+/) : [];
     const matchesSearch = d => {
         if (!searchTokens.length) return true;
-        const fullStr = `${d.device_name || ''} ${d.location || ''} ${d.area || ''} ${d.rack || ''} ${d.device_type || ''} ${d.ip_address || ''}`.toLowerCase();
+        const fullStr = `${d.device_name || ''} ${d.city || ''} ${d.location || ''} ${d.area || ''} ${d.rack || ''} ${d.device_type || ''} ${d.ip_address || ''}`.toLowerCase();
         return searchTokens.every(tok => fullStr.includes(tok));
     };
 
-    // 1. Candidatos para Sede / Localidad (considera Area, Rack, Type, Search)
+    // 0. Candidatos para Ciudad (considera Loc, Area, Rack, Type, Search)
+    const cityCandidates = allDevs.filter(d => {
+        if (curLoc !== 'all' && (d.location || '') !== curLoc) return false;
+        if (curArea !== 'all' && (d.area || '') !== curArea) return false;
+        if (curRack !== 'all' && (d.rack || '') !== curRack) return false;
+        if (curType !== 'all' && (d.device_type || '').toUpperCase() !== curType.toUpperCase()) return false;
+        return matchesSearch(d);
+    });
+    const cityCounts = {};
+    cityCandidates.forEach(d => {
+        const c = d.city || d.ciudad || 'Guayaquil';
+        cityCounts[c] = (cityCounts[c] || 0) + 1;
+    });
+    rebuildSelect('#vl-filter-city', cityCounts, curCity, 'Todas las Ciudades');
+
+    // 1. Candidatos para Sede / Localidad (considera City, Area, Rack, Type, Search)
     const locCandidates = allDevs.filter(d => {
+        if (curCity !== 'all' && (d.city || d.ciudad || '') !== curCity) return false;
         if (curArea !== 'all' && (d.area || '') !== curArea) return false;
         if (curRack !== 'all' && (d.rack || '') !== curRack) return false;
         if (curType !== 'all' && (d.device_type || '').toUpperCase() !== curType.toUpperCase()) return false;
@@ -688,8 +708,9 @@ function updateConcatenatedDropdowns(allDevs, curLoc, curArea, curRack, curType,
     });
     rebuildSelect('#vl-filter-location', locCounts, curLoc, 'Todas las Sedes');
 
-    // 2. Candidatos para Área (considera Loc, Rack, Type, Search)
+    // 2. Candidatos para Área (considera City, Loc, Rack, Type, Search)
     const areaCandidates = allDevs.filter(d => {
+        if (curCity !== 'all' && (d.city || d.ciudad || '') !== curCity) return false;
         if (curLoc !== 'all' && (d.location || '') !== curLoc) return false;
         if (curRack !== 'all' && (d.rack || '') !== curRack) return false;
         if (curType !== 'all' && (d.device_type || '').toUpperCase() !== curType.toUpperCase()) return false;
@@ -702,8 +723,9 @@ function updateConcatenatedDropdowns(allDevs, curLoc, curArea, curRack, curType,
     });
     rebuildSelect('#vl-filter-area', areaCounts, curArea, 'Todas las Áreas');
 
-    // 3. Candidatos para Rack (considera Loc, Area, Type, Search)
+    // 3. Candidatos para Rack (considera City, Loc, Area, Type, Search)
     const rackCandidates = allDevs.filter(d => {
+        if (curCity !== 'all' && (d.city || d.ciudad || '') !== curCity) return false;
         if (curLoc !== 'all' && (d.location || '') !== curLoc) return false;
         if (curArea !== 'all' && (d.area || '') !== curArea) return false;
         if (curType !== 'all' && (d.device_type || '').toUpperCase() !== curType.toUpperCase()) return false;
@@ -716,8 +738,9 @@ function updateConcatenatedDropdowns(allDevs, curLoc, curArea, curRack, curType,
     });
     rebuildSelect('#vl-filter-rack', rackCounts, curRack, 'Todos los Racks');
 
-    // 4. Candidatos para Tipo (considera Loc, Area, Rack, Search)
+    // 4. Candidatos para Tipo (considera City, Loc, Area, Rack, Search)
     const typeCandidates = allDevs.filter(d => {
+        if (curCity !== 'all' && (d.city || d.ciudad || '') !== curCity) return false;
         if (curLoc !== 'all' && (d.location || '') !== curLoc) return false;
         if (curArea !== 'all' && (d.area || '') !== curArea) return false;
         if (curRack !== 'all' && (d.rack || '') !== curRack) return false;
@@ -752,13 +775,23 @@ function rebuildSelect(selectId, countsMap, currentValue, defaultLabel) {
 
 // Restablecer todos los filtros
 function resetAllVilasecaFilters() {
+    $('#vl-filter-city').val('all');
     $('#vl-filter-location').val('all');
     $('#vl-filter-area').val('all');
     $('#vl-filter-rack').val('all');
     $('#vl-filter-type').val('all');
     $('#vl-filter-search').val('');
-    $('#vl-inv-table-search').val('');
+    $('#vl-inv-table-search').val('').trigger('input');
+
+    // Restablecer pastilla activa de sedes a "Todas las Sedes"
+    $('#vl-racks-pills-bar .pill-loc-btn').removeClass('active');
+    $('#vl-racks-pills-bar .pill-loc-btn').first().addClass('active');
+
     applyAllFilters();
+
+    if (invPaginator) {
+        invPaginator.refresh(true);
+    }
 }
 
 // 3. Actualizar 5 KPIs
@@ -1132,8 +1165,12 @@ function updateRacksSection(devs, activeLoc) {
                 location: loc,
                 rack_name: rk,
                 devices_count: 0,
-                ports_count: 0
+                ports_count: 0,
+                dc_rack_id: d.dc_rack_id || null
             };
+        }
+        if (d.dc_rack_id && !racksMap[key].dc_rack_id) {
+            racksMap[key].dc_rack_id = d.dc_rack_id;
         }
         racksMap[key].devices_count++;
         racksMap[key].ports_count += (parseInt(d.total || d.ports_count) || 0);
@@ -1158,6 +1195,8 @@ function updateRacksSection(devs, activeLoc) {
         cardsHtml = '<div class="col-12 text-center py-5 text-muted"><i class="fas fa-filter fa-2x mb-2 text-secondary"></i><p class="font-weight-bold mb-0">No hay racks con hardware que coincidan con los filtros seleccionados.</p></div>';
     } else {
         racksList.forEach(rk => {
+            const rackIdParam = rk.dc_rack_id ? `&id=${rk.dc_rack_id}` : '';
+            const rackUrl = `../../datacenter/racks.php?cliente=VILASECA${rackIdParam}&search=${encodeURIComponent(rk.rack_name)}`;
             cardsHtml += `
                 <div class="col-md-4 col-lg-3 rack-item-col" data-loc="${escH(rk.location)}">
                     <div class="card border shadow-xs h-100 p-3" style="border-radius: 10px; background: #ffffff;">
@@ -1170,7 +1209,7 @@ function updateRacksSection(devs, activeLoc) {
                         </div>
                         <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
                             <span class="small font-weight-bold text-dark">${rk.ports_count} puertos</span>
-                            <a href="../../datacenter/racks.php?cliente=VILASECA" class="btn btn-xs btn-outline-secondary font-weight-bold">
+                            <a href="${rackUrl}" class="btn btn-xs btn-outline-secondary font-weight-bold" title="Abrir Rack ${escH(rk.rack_name)} en Datacenter">
                                 <i class="fas fa-eye mr-1"></i>Ver Rack
                             </a>
                         </div>
@@ -1732,7 +1771,7 @@ $(document).ready(function() {
     }
 
     // 4. Sincronización y disparadores de cambio de filtros
-    $('#vl-filter-location, #vl-filter-area, #vl-filter-rack, #vl-filter-type').on('change', function() {
+    $('#vl-filter-city, #vl-filter-location, #vl-filter-area, #vl-filter-rack, #vl-filter-type').on('change', function() {
         applyAllFilters();
     });
 

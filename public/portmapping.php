@@ -923,6 +923,40 @@ body.dark-mode {
                                 </button>
                             </div>
                         </div>
+                        <!-- BARRA DE FILTROS ANIDADOS: CIUDAD, SEDE, CUARTO, EQUIPO Y BUSCADOR RÁPIDO -->
+                        <div class="px-3 py-2 border-bottom" id="pm_survey_cascade_filters" style="background: rgba(148,163,184,0.06);">
+                            <div class="row align-items-end" style="row-gap: 8px;">
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-city text-primary mr-1"></i>1. Ciudad</label>
+                                    <select id="pm_flt_city" class="form-control form-control-sm" onchange="onPmCascadeFilterChange('city')">
+                                        <option value="">Todas las Ciudades</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Sede / Ubicación</label>
+                                    <select id="pm_flt_location" class="form-control form-control-sm" onchange="onPmCascadeFilterChange('location')">
+                                        <option value="">Todas las Sedes</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-door-open text-info mr-1"></i>3. Cuarto / Área</label>
+                                    <select id="pm_flt_area" class="form-control form-control-sm" onchange="onPmCascadeFilterChange('area')">
+                                        <option value="">Todos los Cuartos</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-server text-success mr-1"></i>4. Equipo</label>
+                                    <select id="pm_flt_device" class="form-control form-control-sm" onchange="onPmCascadeFilterChange('device')">
+                                        <option value="">Todos los Equipos</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-12 text-right">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm btn-block font-weight-bold" onclick="resetPmCascadeFilters()" title="Restablecer todos los filtros">
+                                        <i class="fas fa-undo mr-1"></i> Limpiar Filtros
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-custom-pm table-hover align-middle m-0" id="tbl_manual_surveys">
@@ -1055,26 +1089,39 @@ body.dark-mode {
                                             <h6 class="pm-section-title">
                                                 <i class="fas fa-map-marker-alt text-danger"></i> SECCIÓN 1: CONTEXTO GENERAL Y UBICACIÓN
                                             </h6>
-                                            <span class="pm-section-badge">Campos 00 - 03</span>
+                                            <span class="pm-section-badge">Campos 00 - 04</span>
                                         </div>
                                         <div class="pm-section-body">
                                             <div class="form-row mb-3">
-                                                <div class="form-group col-md-6 mb-0">
+                                                <div class="form-group col-md-4 mb-0">
                                                     <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">00</span> Fecha de Levantamiento *</label>
                                                     <input type="date" id="pm-survey-date" class="form-control font-weight-bold" value="<?php echo date('Y-m-d'); ?>" required>
                                                 </div>
-                                                <div class="form-group col-md-6 mb-0">
+                                                <div class="form-group col-md-4 mb-0">
                                                     <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">01</span> Cliente / Empresa *</label>
                                                     <input type="text" id="pm-survey-client" class="form-control font-weight-bold" value="<?php echo htmlspecialchars($_GET['cliente'] ?? 'VILASECA'); ?>" placeholder="Ej. VILASECA" required>
+                                                </div>
+                                                <div class="form-group col-md-4 mb-0">
+                                                    <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">02</span> Ciudad *</label>
+                                                    <input type="text" id="pm-survey-city" class="form-control font-weight-bold text-primary" placeholder="Ej. Guayaquil" list="pm-city-list" required>
+                                                    <datalist id="pm-city-list">
+                                                        <option value="Guayaquil">
+                                                        <option value="Quito">
+                                                        <option value="Manta">
+                                                        <option value="Babahoyo">
+                                                        <option value="Daule">
+                                                        <option value="Pedro Carbo">
+                                                        <option value="Durán">
+                                                    </datalist>
                                                 </div>
                                             </div>
                                             <div class="form-row">
                                                 <div class="form-group col-md-6 mb-0">
-                                                    <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">02</span> Ubicación / Site *</label>
+                                                    <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">03</span> Ubicación / Site / Sede *</label>
                                                     <input type="text" id="pm-survey-location" class="form-control" placeholder="Ej. Data Center Principal - Piso 2" required>
                                                 </div>
                                                 <div class="form-group col-md-6 mb-0">
-                                                    <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">03</span> Área *</label>
+                                                    <label class="font-weight-bold small text-navy"><span class="badge-num-step1 mr-1">04</span> Área *</label>
                                                     <input type="text" id="pm-survey-area" class="form-control" placeholder="Ej. Telecomunicaciones / Servidores" required>
                                                 </div>
                                             </div>
@@ -2326,7 +2373,7 @@ body.dark-mode {
                                 </div>
                             </div>
                         </div>
-                        <div class="card-body p-0">
+                                                <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover table-striped table-sm align-middle m-0" id="tbl_an_inventory">
                                     <thead class="bg-navy text-white" style="font-size: 11px; text-transform: uppercase;">
@@ -2618,7 +2665,7 @@ body.dark-mode {
                             <div class="card border shadow-sm p-3 h-100" style="border-radius: 10px; background: #fff; border-left: 4px solid var(--sonda-orange) !important;">
                                 <small class="text-muted font-weight-bold text-uppercase d-block mb-1">Jerarquía Detectada</small>
                                 <div class="font-weight-bold text-dark text-truncate" id="prev_client" title="Cliente">-</div>
-                                <div class="small text-secondary mt-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i><span id="prev_location">-</span></div>
+                                <div class="small text-secondary mt-1"><i class="fas fa-city text-primary mr-1"></i><span id="prev_city">-</span> &bull; <i class="fas fa-map-marker-alt text-danger mr-1"></i><span id="prev_location">-</span></div>
                                 <div class="small text-muted"><i class="fas fa-layer-group text-primary mr-1"></i>Área: <span id="prev_area" class="font-weight-bold">-</span></div>
                             </div>
                         </div>
@@ -2680,6 +2727,10 @@ body.dark-mode {
                                     <div class="col-md-3 mb-2">
                                         <label class="small font-weight-bold text-secondary mb-1">Cliente / Empresa:</label>
                                         <input type="text" class="form-control form-control-sm font-weight-bold" id="cust_client" placeholder="Cliente">
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <label class="small font-weight-bold text-secondary mb-1">Ciudad:</label>
+                                        <input type="text" class="form-control form-control-sm font-weight-bold text-primary" id="cust_city" placeholder="Ej. Guayaquil">
                                     </div>
                                     <div class="col-md-3 mb-2">
                                         <label class="small font-weight-bold text-secondary mb-1">Ubicación / Sede:</label>
@@ -2753,7 +2804,7 @@ body.dark-mode {
                                 </li>
                             </ul>
                         </div>
-                        <div class="card-body p-0">
+                                                <div class="card-body p-0">
                             <div class="tab-content" id="pm_prev_tabs_content">
                                 <!-- Tab Puertos -->
                                 <div class="tab-pane fade show active" id="prev_tab_ports" role="tabpanel">
@@ -4064,6 +4115,7 @@ async function loadManualSurveys() {
         if (res.success && res.data && res.data.length > 0) {
             cachedManualSurveys = res.data;
             g_surveyCurrentPage = 1;
+            populatePmCascadeFilters();
             renderManualSurveysTable();
         } else {
             cachedManualSurveys = [];
@@ -4080,6 +4132,78 @@ async function loadManualSurveys() {
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger"><i class="fas fa-exclamation-triangle mr-2"></i> Error al obtener levantamientos.</td></tr>';
     }
+}
+
+function populatePmCascadeFilters() {
+    const selCity = document.getElementById('pm_flt_city');
+    const selLoc  = document.getElementById('pm_flt_location');
+    const selArea = document.getElementById('pm_flt_area');
+    const selDev  = document.getElementById('pm_flt_device');
+    if (!selCity || !selLoc || !selArea || !selDev) return;
+
+    const curCity = selCity.value;
+    const curLoc  = selLoc.value;
+    const curArea = selArea.value;
+    const curDev  = selDev.value;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const clientUrlParam = (urlParams.get('cliente') || '').trim().toUpperCase();
+
+    const base = (cachedManualSurveys || []).filter(item => {
+        if (clientUrlParam && !(item.client || '').toUpperCase().includes(clientUrlParam)) return false;
+        return true;
+    });
+
+    const getCity = it => String(it.ciudad || it.city || 'Sin Ciudad').trim();
+    const getLoc  = it => String(it.location || 'Sin Sede').trim();
+    const getArea = it => String(it.area || it.rack || 'General').trim();
+    const getDev  = it => String(it.device_name || 'Sin Nombre').trim();
+
+    const fillSelect = (sel, values, placeholder, selectedVal) => {
+        const sorted = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+        sel.innerHTML = `<option value="">${placeholder} (${sorted.length})</option>` +
+            sorted.map(v => `<option value="${escapeHtml(v)}"${v === selectedVal ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('');
+    };
+
+    fillSelect(selCity, base.map(getCity), 'Todas las Ciudades', curCity);
+
+    const byCity = curCity ? base.filter(it => getCity(it) === curCity) : base;
+    fillSelect(selLoc, byCity.map(getLoc), 'Todas las Sedes', curLoc);
+
+    const byLoc = curLoc ? byCity.filter(it => getLoc(it) === curLoc) : byCity;
+    fillSelect(selArea, byLoc.map(getArea), 'Todos los Cuartos', curArea);
+
+    const byArea = curArea ? byLoc.filter(it => getArea(it) === curArea) : byLoc;
+    fillSelect(selDev, byArea.map(getDev), 'Todos los Equipos', curDev);
+}
+
+function onPmCascadeFilterChange(level) {
+    if (level === 'city') {
+        const l = document.getElementById('pm_flt_location'); if (l) l.value = '';
+        const a = document.getElementById('pm_flt_area'); if (a) a.value = '';
+        const d = document.getElementById('pm_flt_device'); if (d) d.value = '';
+    } else if (level === 'location') {
+        const a = document.getElementById('pm_flt_area'); if (a) a.value = '';
+        const d = document.getElementById('pm_flt_device'); if (d) d.value = '';
+    } else if (level === 'area') {
+        const d = document.getElementById('pm_flt_device'); if (d) d.value = '';
+    }
+    populatePmCascadeFilters();
+    g_surveyCurrentPage = 1;
+    renderManualSurveysTable();
+}
+
+function resetPmCascadeFilters() {
+    ['pm_flt_city', 'pm_flt_location', 'pm_flt_area', 'pm_flt_device'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const srch = document.getElementById('pm_survey_search_input');
+    if (srch) srch.value = '';
+    currentSurveySearchQuery = '';
+    populatePmCascadeFilters();
+    g_surveyCurrentPage = 1;
+    renderManualSurveysTable();
 }
 
 function renderManualSurveysTable() {
@@ -4103,6 +4227,11 @@ function renderManualSurveysTable() {
     const urlParams = new URLSearchParams(window.location.search);
     const clientUrlParam = urlParams.get('cliente');
 
+    const fltCity = (document.getElementById('pm_flt_city')?.value || '').trim();
+    const fltLoc  = (document.getElementById('pm_flt_location')?.value || '').trim();
+    const fltArea = (document.getElementById('pm_flt_area')?.value || '').trim();
+    const fltDev  = (document.getElementById('pm_flt_device')?.value || '').trim();
+
     // Filter data
     let filtered = cachedManualSurveys.filter(item => {
         if (clientUrlParam && clientUrlParam.trim() !== '') {
@@ -4111,11 +4240,16 @@ function renderManualSurveysTable() {
                 return false;
             }
         }
+        if (fltCity && String(item.ciudad || item.city || 'Sin Ciudad').trim() !== fltCity) return false;
+        if (fltLoc  && String(item.location || 'Sin Sede').trim() !== fltLoc) return false;
+        if (fltArea && String(item.area || item.rack || 'General').trim() !== fltArea) return false;
+        if (fltDev  && String(item.device_name || 'Sin Nombre').trim() !== fltDev) return false;
 
         if (currentSurveySearchQuery && currentSurveySearchQuery.trim() !== '') {
             const q = currentSurveySearchQuery.toLowerCase().trim();
             const idStr = String(item.id || '').toLowerCase();
             const clientStr = String(item.client || '').toLowerCase();
+            const cityStr = String(item.ciudad || item.city || '').toLowerCase();
             const locStr = String(item.location || '').toLowerCase();
             const devStr = String(item.device_name || '').toLowerCase();
             const typeStr = String(item.device_type || '').toLowerCase();
@@ -4123,7 +4257,7 @@ function renderManualSurveysTable() {
             const vendorStr = String(item.vendor || '').toLowerCase();
             const serialStr = String(item.serial || item.device_label || '').toLowerCase();
             
-            const match = idStr.includes(q) || clientStr.includes(q) || locStr.includes(q) || devStr.includes(q) || typeStr.includes(q) || dateStr.includes(q) || vendorStr.includes(q) || serialStr.includes(q);
+            const match = idStr.includes(q) || clientStr.includes(q) || cityStr.includes(q) || locStr.includes(q) || devStr.includes(q) || typeStr.includes(q) || dateStr.includes(q) || vendorStr.includes(q) || serialStr.includes(q);
             if (!match) return false;
         }
 
@@ -4206,7 +4340,10 @@ function renderManualSurveysTable() {
             <tr class="${rowClass}" id="survey_row_${itemId}">
                 <td class="text-center"><span class="badge badge-dark px-2 py-1 font-weight-bold">#${item.id}</span></td>
                 <td><strong class="text-dark"><i class="fas fa-building text-muted mr-1"></i> ${escapeHtml(item.client || '-')}</strong></td>
-                <td><span class="text-secondary"><i class="fas fa-map-marker-alt text-danger mr-1"></i> ${escapeHtml(item.location || '-')}</span></td>
+                <td>
+                    <span class="badge badge-light border text-primary font-weight-bold mr-1" title="Ciudad"><i class="fas fa-city mr-1"></i>${escapeHtml(item.ciudad || item.city || 'Guayaquil')}</span>
+                    <span class="text-secondary"><i class="fas fa-map-marker-alt text-danger mr-1"></i>${escapeHtml(item.location || '-')}</span>
+                </td>
                 <td>
                     <span class="badge ${isPP ? 'bg-passive text-white' : 'bg-navy text-white'} font-weight-bold py-1 px-2 cursor-pointer shadow-xs" style="cursor: pointer;" onclick="openEquipmentPortmapping(${item.id})" title="Ver Equipos Portmapping de ${escapeHtml(item.device_name)}"><i class="fas ${isPP ? 'fa-ethernet' : 'fa-server'} mr-1"></i> ${escapeHtml(item.device_name || '-')}</span>
                     ${metaSub}
@@ -4539,6 +4676,10 @@ function openNewPmSurveyModal() {
     const clientInput = document.getElementById('pm-survey-client');
     if (clientInput) {
         clientInput.value = clientUrlParam || 'VILASECA';
+    }
+    const cityInput = document.getElementById('pm-survey-city');
+    if (cityInput) {
+        cityInput.value = 'Guayaquil';
     }
     
     renderPmPortsTable();
@@ -6331,6 +6472,7 @@ function filterPmTopologyTable(term) {
 async function savePmSurvey() {
     const creationDate = document.getElementById('pm-survey-date').value;
     const client = document.getElementById('pm-survey-client').value.trim();
+    const city = document.getElementById('pm-survey-city') ? document.getElementById('pm-survey-city').value.trim() : '';
     const location = document.getElementById('pm-survey-location').value.trim();
     const area = document.getElementById('pm-survey-area').value.trim();
     const deviceName = document.getElementById('pm-survey-device').value.trim();
@@ -6345,6 +6487,8 @@ async function savePmSurvey() {
     data.append('id', document.getElementById('pm_survey_id').value);
     data.append('creation_date', creationDate);
     data.append('client', client);
+    data.append('city', city);
+    data.append('ciudad', city);
     data.append('location', location);
     data.append('area', area);
     data.append('rack', document.getElementById('pm-survey-rack').value.trim());
@@ -7092,6 +7236,7 @@ function renderExcelPreview(s) {
 
     // 6. Inicializar campos editables para personalización previa
     $('#cust_client').val(s.client || 'VILASECA');
+    $('#cust_city').val(s.city || s.ciudad || '');
     $('#cust_location').val(s.location || '');
     $('#cust_area').val(s.area || '');
     $('#cust_rack_name').val(s.rack.name || '');
@@ -7105,6 +7250,7 @@ function renderExcelPreview(s) {
 
     // Sincronización en vivo entre campos editables y tarjetas de previsualización
     $('#cust_client').off('input').on('input', function() { $('#prev_client').text($(this).val() || '-'); });
+    $('#cust_city').off('input').on('input', function() { $('#prev_city').text($(this).val() || '-'); });
     $('#cust_location').off('input').on('input', function() { $('#prev_location').text($(this).val() || '-'); });
     $('#cust_area').off('input').on('input', function() { $('#prev_area').text($(this).val() || '-'); });
     $('#cust_rack_name').off('input').on('input', function() { $('#prev_rack_name').text($(this).val() || '-'); });
@@ -7401,6 +7547,7 @@ function executePortmappingImport() {
 
     // Adjuntar datos de personalización previa
     formData.append('custom_client', $('#cust_client').val() || '');
+    formData.append('custom_city', $('#cust_city').val() || '');
     formData.append('custom_location', $('#cust_location').val() || '');
     formData.append('custom_area', $('#cust_area').val() || '');
     formData.append('custom_rack_name', $('#cust_rack_name').val() || '');
@@ -7623,6 +7770,8 @@ async function loadManualSurveyDetail(id) {
             document.getElementById('pm_survey_id').value = survey.id || '';
             document.getElementById('pm-survey-date').value = survey.creation_date || '<?php echo date('Y-m-d'); ?>';
             document.getElementById('pm-survey-client').value = survey.client || '';
+            const cityEl = document.getElementById('pm-survey-city');
+            if (cityEl) cityEl.value = survey.ciudad || survey.city || '';
             document.getElementById('pm-survey-location').value = survey.location || '';
             document.getElementById('pm-survey-area').value = survey.area || '';
             document.getElementById('pm-survey-rack').value = survey.rack || '';
@@ -9143,6 +9292,20 @@ function exportVilasecaAnalysisCSV() {
     link.click();
     if (typeof toastr !== 'undefined') toastr.success('Informe analítico CSV exportado correctamente.');
 }
+
+// Detección y apertura automática de levantamiento específico desde URL (?survey_id= o ?id=)
+$(document).ready(function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetSurveyId = parseInt(urlParams.get('survey_id') || urlParams.get('id') || 0);
+    if (targetSurveyId > 0) {
+        setTimeout(function() {
+            if (typeof loadManualSurveyDetail === 'function') {
+                loadManualSurveyDetail(targetSurveyId);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }, 350);
+    }
+});
 </script>
 
 <?php require_once __DIR__ . '/partials/footer.php'; ?>

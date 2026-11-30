@@ -1,0 +1,1696 @@
+/* ==========================================================================
+   SYNAPSE SPATIAL COMMAND — Dual-Mode Visual Presentation Layer
+   Activated via body.synapse-spatial (reversible instantaneously)
+   ========================================================================== */
+
+:root {
+  --sp-accent: #38bdf8;
+  --sp-accent-glow: rgba(56, 189, 248, 0.28);
+  --sp-accent-soft: rgba(56, 189, 248, 0.14);
+  /* Modo Oscuro: Gris Grafito (NO negro puro) con letras blancas */
+  --sp-bg: #1e2633;
+  --sp-bg-mesh: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 36%),
+                radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.07), transparent 38%);
+  --sp-surface: #273244;
+  --sp-surface-solid: #273244;
+  --sp-surface-elevated: #2f3c52;
+  --sp-input-bg: #1a2230;
+  --sp-border: rgba(203, 213, 225, 0.16);
+  --sp-border-strong: rgba(203, 213, 225, 0.28);
+  --sp-text: #f8fafc;
+  --sp-text-muted: #cbd5e1;
+  --sp-shadow: 0 14px 36px rgba(15, 23, 42, 0.38);
+  --sp-radius: 16px;
+}
+
+/* Workspace Dynamic Accents */
+body.synapse-spatial[data-workspace="vilaseca"] {
+  --sp-accent: #ff5c05;
+  --sp-accent-glow: rgba(255, 92, 5, 0.28);
+  --sp-accent-soft: rgba(255, 92, 5, 0.14);
+}
+body.synapse-spatial[data-workspace="femsa"] {
+  --sp-accent: #f43f5e;
+  --sp-accent-glow: rgba(244, 63, 94, 0.28);
+  --sp-accent-soft: rgba(244, 63, 94, 0.14);
+}
+body.synapse-spatial[data-workspace="sonda"] {
+  --sp-accent: #00b8d4;
+  --sp-accent-glow: rgba(0, 184, 212, 0.28);
+  --sp-accent-soft: rgba(0, 184, 212, 0.14);
+}
+body.synapse-spatial[data-workspace="gpf"] {
+  --sp-accent: #10b981;
+  --sp-accent-glow: rgba(16, 185, 129, 0.28);
+  --sp-accent-soft: rgba(16, 185, 129, 0.14);
+}
+
+/* Modo Claro (Alabaster Studio): Fondo Blanco + Letras Negras */
+body.synapse-spatial.spatial-light {
+  --sp-bg: #f8fafc;
+  --sp-bg-mesh: none;
+  --sp-surface: #ffffff;
+  --sp-surface-solid: #ffffff;
+  --sp-surface-elevated: #ffffff;
+  --sp-input-bg: #ffffff;
+  --sp-border: #e2e8f0;
+  --sp-border-strong: #cbd5e1;
+  --sp-text: #0f172a;
+  --sp-text-muted: #334155;
+  --sp-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+/* Classic Mode Switch Button (Visible only in Classic Mode) */
+.synapse-mode-trigger-classic {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px !important;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  margin-right: 8px;
+  text-decoration: none !important;
+}
+.synapse-mode-trigger-classic:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  color: #ffffff !important;
+}
+
+/* Hide Spatial Elements in Classic Mode */
+#synapse-spatial-shell,
+#synapse-cmd-modal,
+.spatial-only-block {
+  display: none;
+}
+
+/* ==========================================================================
+   SPATIAL MODE ACTIVE OVERRIDES
+   ========================================================================== */
+body.synapse-spatial {
+  background-color: var(--sp-bg) !important;
+  background-image: var(--sp-bg-mesh) !important;
+  background-attachment: fixed !important;
+  color: var(--sp-text) !important;
+  font-family: 'Kumbh Sans', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+}
+
+body.synapse-spatial .main-header,
+body.synapse-spatial .main-sidebar,
+body.synapse-spatial #sidebar-overlay {
+  display: none !important;
+}
+
+body.synapse-spatial .content-wrapper,
+body.synapse-spatial .main-footer {
+  margin-left: 0 !important;
+  background: transparent !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+body.synapse-spatial .content-wrapper {
+  padding-top: 86px;
+  min-height: 100vh;
+}
+
+body.synapse-spatial .content-header {
+  padding: 10px 24px 4px;
+}
+
+body.synapse-spatial .content-header h1 {
+  font-family: 'Plus Jakarta Sans', 'Kumbh Sans', sans-serif;
+  font-weight: 800;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+  color: var(--sp-text);
+}
+
+body.synapse-spatial .content {
+  padding: 0 18px 36px;
+}
+
+body.synapse-spatial #synapse-spatial-shell,
+body.synapse-spatial .spatial-only-block {
+  display: block;
+}
+
+/* ==========================================================================
+   FLOATING COMMAND BAR
+   ========================================================================== */
+#synapse-spatial-shell {
+  position: fixed;
+  top: 12px;
+  left: 18px;
+  right: 18px;
+  z-index: 1040;
+  pointer-events: none;
+}
+
+.sp-command-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 58px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--sp-surface);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--sp-border-strong);
+  box-shadow: var(--sp-shadow);
+}
+
+.sp-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sp-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none !important;
+  padding: 4px 8px;
+  border-radius: 12px;
+  transition: background 0.2s ease;
+}
+.sp-brand-link:hover {
+  background: var(--sp-accent-soft);
+}
+.sp-brand-logo {
+  height: 28px;
+  width: auto;
+}
+body.synapse-spatial.spatial-light .sp-brand-logo {
+  filter: invert(1) hue-rotate(180deg);
+}
+.sp-brand-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 1.2px;
+  color: var(--sp-text);
+}
+
+/* Workspace Selector Pill */
+.sp-ws-wrapper {
+  position: relative;
+}
+.sp-ws-select {
+  appearance: none;
+  background: var(--sp-accent-soft);
+  color: var(--sp-accent);
+  border: 1px solid var(--sp-accent-glow);
+  border-radius: 999px;
+  padding: 5px 28px 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+.sp-ws-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+body.synapse-spatial.spatial-light .sp-ws-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+.sp-ws-caret {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.65rem;
+  color: var(--sp-accent);
+  pointer-events: none;
+}
+
+/* Center Domain Pills */
+.sp-domains {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sp-domains::-webkit-scrollbar { display: none; }
+
+.sp-domain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sp-text-muted);
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+.sp-domain-btn:hover,
+.sp-domain-btn.is-open {
+  color: var(--sp-text);
+  background: rgba(148, 163, 184, 0.12);
+}
+.sp-domain-btn.is-active {
+  color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+  border-color: var(--sp-accent-glow);
+}
+.sp-domain-btn i {
+  font-size: 0.85rem;
+}
+
+/* Right Action Controls */
+.sp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sp-cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--sp-border-strong);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--sp-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.sp-cmd-trigger:hover {
+  color: var(--sp-text);
+  border-color: var(--sp-accent);
+}
+.sp-kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--sp-text);
+}
+
+.sp-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-border);
+  background: transparent;
+  color: var(--sp-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.sp-icon-btn:hover {
+  color: var(--sp-text);
+  border-color: var(--sp-border-strong);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.sp-mode-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-accent-glow);
+  background: var(--sp-accent-soft);
+  color: var(--sp-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.sp-mode-switch-btn:hover {
+  background: var(--sp-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 16px var(--sp-accent-glow);
+}
+
+/* ==========================================================================
+   MEGA PANEL (GLASSMORPHISM DROPDOWN)
+   ========================================================================== */
+.sp-megapanel {
+  pointer-events: auto;
+  display: none;
+  margin-top: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--sp-surface-solid);
+  border: 1px solid var(--sp-border-strong);
+  box-shadow: var(--sp-shadow);
+  max-height: 75vh;
+  overflow-y: auto;
+  animation: spFadeSlide 0.18s ease-out;
+}
+.sp-megapanel.is-visible {
+  display: block;
+}
+
+@keyframes spFadeSlide {
+  from { opacity: 0; transform: translateY(-6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sp-mega-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sp-border);
+}
+.sp-mega-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--sp-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-mega-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.sp-mega-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--sp-border);
+  background: rgba(148, 163, 184, 0.04);
+  text-decoration: none !important;
+  color: var(--sp-text) !important;
+  transition: all 0.18s ease;
+}
+.sp-mega-card:hover {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+  transform: translateY(-2px);
+}
+.sp-mega-card.is-current {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--sp-accent-glow);
+}
+.sp-mega-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--sp-accent-soft);
+  color: var(--sp-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+}
+.sp-mega-card-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  color: var(--sp-text);
+}
+.sp-mega-card-desc {
+  font-size: 0.74rem;
+  color: var(--sp-text-muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+/* ==========================================================================
+   COMMAND PALETTE MODAL (CTRL+K)
+   ========================================================================== */
+#synapse-cmd-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(8px);
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10vh;
+}
+#synapse-cmd-modal.is-open {
+  display: flex;
+}
+.sp-cmd-box {
+  width: 92%;
+  max-width: 640px;
+  border-radius: 20px;
+  background: var(--sp-surface-solid);
+  border: 1px solid var(--sp-border-strong);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: spFadeSlide 0.16s ease-out;
+}
+.sp-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sp-border);
+}
+.sp-cmd-input-row i {
+  color: var(--sp-accent);
+  font-size: 1.1rem;
+}
+#sp-cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--sp-text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+#sp-cmd-results {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 10px;
+}
+.sp-cmd-group-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--sp-text-muted);
+  padding: 8px 12px 4px;
+}
+.sp-cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-decoration: none !important;
+  color: var(--sp-text) !important;
+  transition: background 0.15s ease;
+}
+.sp-cmd-item:hover {
+  background: var(--sp-accent-soft);
+}
+.sp-cmd-item-meta {
+  font-size: 0.74rem;
+  color: var(--sp-text-muted);
+}
+
+/* ==========================================================================
+   GLOBAL COMPONENT UPGRADE IN SPATIAL MODE (CARDS, TABLES, INPUTS)
+   ========================================================================== */
+body.synapse-spatial .card,
+body.synapse-spatial .sheet-card,
+body.synapse-spatial .minimal-card {
+  background: var(--sp-surface) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius) !important;
+  box-shadow: var(--sp-shadow) !important;
+  color: var(--sp-text) !important;
+}
+
+body.synapse-spatial .card-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+body.synapse-spatial .table {
+  color: var(--sp-text) !important;
+  background: transparent !important;
+}
+body.synapse-spatial .table thead th,
+body.synapse-spatial .table th {
+  background: rgba(148, 163, 184, 0.08) !important;
+  color: var(--sp-text-muted) !important;
+  border-color: var(--sp-border) !important;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+body.synapse-spatial .table td {
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .table-hover tbody tr:hover {
+  background: var(--sp-accent-soft) !important;
+}
+
+body.synapse-spatial .form-control,
+body.synapse-spatial .custom-select {
+  background-color: rgba(148, 163, 184, 0.08) !important;
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+  border-radius: 10px !important;
+}
+body.synapse-spatial .text-dark {
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .bg-white,
+body.synapse-spatial .bg-light {
+  background-color: transparent !important;
+}
+
+/* ==========================================================================
+   BENTO GRID HERO (DASHBOARD SPATIAL SHOWCASE)
+   ========================================================================== */
+.sp-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.sp-bento-hero {
+  grid-column: span 8;
+  padding: 26px 28px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.78) 100%);
+  border: 1px solid var(--sp-accent-glow);
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+body.synapse-spatial.spatial-light .sp-bento-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #f8fafc;
+}
+.sp-bento-hero::after {
+  content: '';
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: -60px;
+  top: -80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sp-accent-glow) 0%, transparent 70%);
+  pointer-events: none;
+}
+.sp-bento-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.sp-bento-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+.sp-bento-sub {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  max-width: 580px;
+  margin-bottom: 18px;
+}
+.sp-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sp-action-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff !important;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: all 0.2s ease;
+}
+.sp-action-tile:hover {
+  background: var(--sp-accent);
+  border-color: var(--sp-accent);
+  transform: translateY(-2px);
+}
+
+.sp-bento-side {
+  grid-column: span 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sp-ws-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  text-decoration: none !important;
+  color: var(--sp-text) !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+}
+.sp-ws-card:hover {
+  border-color: var(--sp-accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px var(--sp-accent-glow);
+}
+.sp-ws-card-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--sp-accent);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.sp-ws-card-name {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+@media (max-width: 992px) {
+  .sp-bento-hero, .sp-bento-side { grid-column: span 12; }
+  .sp-domain-btn span { display: none; }
+}
+
+
+/* ==========================================================================
+   FASE 1: UNIFICACION GLOBAL DE COLORES, TIPOGRAFIA Y COMPONENTES (SPATIAL)
+   ========================================================================== */
+body.synapse-spatial {
+  --sp-ok: #10b981;
+  --sp-warn: #f59e0b;
+  --sp-danger: #ef4444;
+  --sp-info: #38bdf8;
+}
+
+/* Tipografia y contraste estandar en todas las ventanas */
+body.synapse-spatial h1,
+body.synapse-spatial h2,
+body.synapse-spatial h3,
+body.synapse-spatial h4,
+body.synapse-spatial h5,
+body.synapse-spatial h6 {
+  font-family: 'Plus Jakarta Sans', 'Kumbh Sans', sans-serif !important;
+  color: var(--sp-text) !important;
+  letter-spacing: -0.015em;
+}
+
+body.synapse-spatial label,
+body.synapse-spatial .col-form-label,
+body.synapse-spatial .form-label {
+  color: var(--sp-text) !important;
+  font-weight: 600;
+}
+
+body.synapse-spatial .text-muted,
+body.synapse-spatial .text-secondary,
+body.synapse-spatial small,
+body.synapse-spatial .small {
+  color: var(--sp-text-muted) !important;
+}
+
+body.synapse-spatial .text-primary {
+  color: var(--sp-accent) !important;
+}
+
+body.synapse-spatial code,
+body.synapse-spatial pre,
+body.synapse-spatial .ci-code-badge,
+body.synapse-spatial .badge-vlan {
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+/* Botones unificados bajo --sp-accent */
+body.synapse-spatial .btn-primary {
+  background: var(--sp-accent) !important;
+  border-color: var(--sp-accent) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px var(--sp-accent-glow);
+}
+body.synapse-spatial .btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+body.synapse-spatial .btn-outline-primary {
+  color: var(--sp-accent) !important;
+  border-color: var(--sp-accent) !important;
+  border-radius: 10px !important;
+}
+body.synapse-spatial .btn-outline-primary:hover {
+  background: var(--sp-accent) !important;
+  color: #ffffff !important;
+}
+
+body.synapse-spatial .btn-light,
+body.synapse-spatial .btn-default,
+body.synapse-spatial .btn-outline-secondary {
+  background: rgba(148, 163, 184, 0.12) !important;
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+  border-radius: 10px !important;
+}
+body.synapse-spatial .btn-light:hover,
+body.synapse-spatial .btn-default:hover,
+body.synapse-spatial .btn-outline-secondary:hover {
+  background: rgba(148, 163, 184, 0.22) !important;
+  color: var(--sp-text) !important;
+}
+
+/* Pestanas (Nav Tabs / Pills) unificadas */
+body.synapse-spatial .nav-tabs {
+  border-bottom: 1px solid var(--sp-border-strong) !important;
+  gap: 4px;
+}
+body.synapse-spatial .nav-tabs .nav-link {
+  color: var(--sp-text-muted) !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px 10px 0 0 !important;
+  font-weight: 600;
+}
+body.synapse-spatial .nav-tabs .nav-link:hover {
+  color: var(--sp-text) !important;
+  background: rgba(148, 163, 184, 0.08) !important;
+}
+body.synapse-spatial .nav-tabs .nav-link.active {
+  color: var(--sp-accent) !important;
+  background: var(--sp-accent-soft) !important;
+  border-color: var(--sp-border-strong) var(--sp-border-strong) transparent !important;
+}
+
+/* Modales, Dropdowns, List Groups, Alerts */
+body.synapse-spatial .modal-content {
+  background: var(--sp-surface-solid) !important;
+  border: 1px solid var(--sp-border-strong) !important;
+  border-radius: 18px !important;
+  color: var(--sp-text) !important;
+  box-shadow: var(--sp-shadow) !important;
+}
+body.synapse-spatial .modal-header,
+body.synapse-spatial .modal-footer {
+  border-color: var(--sp-border) !important;
+}
+body.synapse-spatial .modal-header .close {
+  color: var(--sp-text) !important;
+  text-shadow: none !important;
+}
+
+body.synapse-spatial .dropdown-menu {
+  background: var(--sp-surface-solid) !important;
+  border: 1px solid var(--sp-border-strong) !important;
+  border-radius: 12px !important;
+  color: var(--sp-text) !important;
+  box-shadow: var(--sp-shadow) !important;
+}
+body.synapse-spatial .dropdown-item {
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .dropdown-item:hover {
+  background: var(--sp-accent-soft) !important;
+  color: var(--sp-accent) !important;
+}
+
+body.synapse-spatial .list-group-item {
+  background: transparent !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+body.synapse-spatial .input-group-text {
+  background: rgba(148, 163, 184, 0.12) !important;
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text-muted) !important;
+}
+
+/* Select2 & DataTables unificados */
+body.synapse-spatial .select2-container--default .select2-selection--single,
+body.synapse-spatial .select2-container--default .select2-selection--multiple {
+  background-color: rgba(148, 163, 184, 0.08) !important;
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+  border-radius: 10px !important;
+}
+body.synapse-spatial .select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .select2-dropdown {
+  background-color: var(--sp-surface-solid) !important;
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .select2-results__option--highlighted[aria-selected] {
+  background-color: var(--sp-accent) !important;
+  color: #ffffff !important;
+}
+
+body.synapse-spatial .dataTables_wrapper .dataTables_length,
+body.synapse-spatial .dataTables_wrapper .dataTables_filter,
+body.synapse-spatial .dataTables_wrapper .dataTables_info,
+body.synapse-spatial .dataTables_wrapper .dataTables_paginate {
+  color: var(--sp-text-muted) !important;
+}
+body.synapse-spatial .page-item .page-link {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .page-item.active .page-link {
+  background: var(--sp-accent) !important;
+  border-color: var(--sp-accent) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   FASE 2: ADAPTADORES PARA LOS 6 MODULOS ESTRELLA
+   ========================================================================== */
+
+/* 1. Vilaseca Manage */
+body.synapse-spatial .vl-main-shell,
+body.synapse-spatial .vl-header-tabs-bar,
+body.synapse-spatial .stat-kpi-card,
+body.synapse-spatial .port-detail-panel {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius) !important;
+}
+body.synapse-spatial .vl-executive-header {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.85) 100%) !important;
+  border: 1px solid var(--sp-accent-glow) !important;
+  border-radius: 18px !important;
+}
+body.synapse-spatial .stat-kpi-num {
+  color: var(--sp-text) !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+body.synapse-spatial .stat-kpi-label {
+  color: var(--sp-text-muted) !important;
+}
+
+/* 2. Portmapping */
+body.synapse-spatial .pm-main-card,
+body.synapse-spatial .pm-form-card,
+body.synapse-spatial .pm-form-section,
+body.synapse-spatial .pm-header-bar,
+body.synapse-spatial .analysis-header-card {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius) !important;
+}
+body.synapse-spatial .mini-kpi-pill {
+  background: var(--sp-accent-soft) !important;
+  border-color: var(--sp-accent-glow) !important;
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .matrix-table th,
+body.synapse-spatial .matrix-table td {
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+/* 3. CMDB (ci_list.php) */
+body.synapse-spatial .ci-table-card,
+body.synapse-spatial .ci-tree-container,
+body.synapse-spatial .detail-attr-box,
+body.synapse-spatial .kpi-card {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius) !important;
+}
+body.synapse-spatial .ci-tree-node {
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .ci-tree-node:hover {
+  background: var(--sp-accent-soft) !important;
+}
+body.synapse-spatial .detail-card-label,
+body.synapse-spatial .kpi-label {
+  color: var(--sp-text-muted) !important;
+}
+body.synapse-spatial .detail-card-value,
+body.synapse-spatial .kpi-value {
+  color: var(--sp-text) !important;
+}
+
+/* 4. NovaIOPS Dashboard */
+body.synapse-spatial .bi-card,
+body.synapse-spatial .pvtTable {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+body.synapse-spatial .tab-btn {
+  background: rgba(148, 163, 184, 0.1) !important;
+  color: var(--sp-text-muted) !important;
+  border-color: var(--sp-border) !important;
+}
+body.synapse-spatial .tab-btn.active {
+  background: var(--sp-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--sp-accent) !important;
+}
+
+/* 5. CMDB SONDA */
+body.synapse-spatial .bi-chart-card,
+body.synapse-spatial .kpi-card-sonda,
+body.synapse-spatial .audit-json-box {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius) !important;
+}
+body.synapse-spatial .cmdb-header-banner {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.85) 100%) !important;
+  border: 1px solid var(--sp-accent-glow) !important;
+  border-radius: 18px !important;
+}
+
+/* 6. Informe Sonda Builder UI (solo controles externos, NO la hoja PDF) */
+body.synapse-spatial .builder-card,
+body.synapse-spatial .builder-card-header,
+body.synapse-spatial .builder-card-body,
+body.synapse-spatial .module-item-box {
+  background: var(--sp-surface) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+/* ==========================================================================
+   FASE 4: PROTECCION DE DOCUMENTOS IMPRIMIBLES (HOJA BLANCA INTACTA)
+   ========================================================================== */
+body.synapse-spatial .pdf-page,
+body.synapse-spatial .pdf-page-landscape {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55) !important;
+}
+body.synapse-spatial .pdf-page *,
+body.synapse-spatial .pdf-page-landscape * {
+  color: inherit;
+}
+
+@media print {
+  #synapse-spatial-shell,
+  #synapse-cmd-modal,
+  .synapse-mode-trigger-classic {
+    display: none !important;
+  }
+  body.synapse-spatial,
+  body.synapse-spatial .content-wrapper {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding-top: 0 !important;
+  }
+}
+
+
+/* ==========================================================================
+   GARANTIA ESTRICTA DE CONTRASTE:
+   - Modo Claro: Fondo Blanco (#ffffff) + Letras Negras (#0f172a)
+   - Modo Oscuro: Fondo Gris Grafito (#273244) + Letras Blancas (#f8fafc)
+   ========================================================================== */
+body.synapse-spatial .form-control,
+body.synapse-spatial .custom-select,
+body.synapse-spatial input[type="text"],
+body.synapse-spatial input[type="search"],
+body.synapse-spatial input[type="number"],
+body.synapse-spatial input[type="email"],
+body.synapse-spatial input[type="password"],
+body.synapse-spatial textarea,
+body.synapse-spatial select {
+  background-color: var(--sp-input-bg) !important;
+  color: var(--sp-text) !important;
+  border-color: var(--sp-border-strong) !important;
+}
+
+body.synapse-spatial .form-control::placeholder,
+body.synapse-spatial input::placeholder,
+body.synapse-spatial textarea::placeholder {
+  color: var(--sp-text-muted) !important;
+  opacity: 0.85;
+}
+
+/* Eliminar parches blancos en Modo Oscuro (excepto hojas PDF/Portada) */
+body.synapse-spatial:not(.spatial-light) .card-body,
+body.synapse-spatial:not(.spatial-light) .pm-report-section,
+body.synapse-spatial:not(.spatial-light) .pm-config-card,
+body.synapse-spatial:not(.spatial-light) .pm-card-white,
+body.synapse-spatial:not(.spatial-light) [style*="background:#fff"],
+body.synapse-spatial:not(.spatial-light) [style*="background: #fff"],
+body.synapse-spatial:not(.spatial-light) [style*="background-color:#fff"],
+body.synapse-spatial:not(.spatial-light) [style*="background-color: #fff"],
+body.synapse-spatial:not(.spatial-light) [style*="background:#ffffff"],
+body.synapse-spatial:not(.spatial-light) [style*="background: #ffffff"],
+body.synapse-spatial:not(.spatial-light) [style*="background-color:#ffffff"],
+body.synapse-spatial:not(.spatial-light) [style*="background-color: #ffffff"] {
+  background-color: var(--sp-surface) !important;
+  background: var(--sp-surface) !important;
+  color: var(--sp-text) !important;
+}
+
+/* Re-proteger explicitamente las vistas previas PDF/Portada en blanco + negro */
+body.synapse-spatial .pdf-page,
+body.synapse-spatial .pdf-page-landscape,
+body.synapse-spatial #report-cover-preview,
+body.synapse-spatial .cover-preview-paper {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+body.synapse-spatial .pdf-page *,
+body.synapse-spatial .pdf-page-landscape *,
+body.synapse-spatial #report-cover-preview *,
+body.synapse-spatial .cover-preview-paper * {
+  color: #0f172a;
+}
+
+/* Modo Claro: asegurar que encabezados y barras de pestanas sean claros con texto negro */
+body.synapse-spatial.spatial-light .pm-header-bar,
+body.synapse-spatial.spatial-light .vl-header-tabs-bar {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light .pm-nav-tabs .nav-link,
+body.synapse-spatial.spatial-light .vl-nav-tabs .nav-link {
+  color: #334155 !important;
+}
+body.synapse-spatial.spatial-light .pm-nav-tabs .nav-link.active,
+body.synapse-spatial.spatial-light .vl-nav-tabs .nav-link.active {
+  color: #ffffff !important;
+  background: var(--sp-accent) !important;
+}
+
+
+/* ==========================================================================
+   LIMPIEZA DE NAVEGACION INTERNA REDUNDANTE (SOLO EN VISTA SPATIAL)
+   Todo el paso entre paginas se maneja desde el menu superior Spatial.
+   Se conservan intactos los botones de accion funcional y filtros.
+   ========================================================================== */
+
+/* Ocultar completamente .pm-header-bar en Spatial (evita duplicar Importar Excel y Nuevo Levantamiento) */
+body.synapse-spatial .pm-header-bar {
+  display: none !important;
+}
+
+/* Evitar letras cortadas en todos los <select> */
+body.synapse-spatial select,
+body.synapse-spatial select.form-control,
+body.synapse-spatial select.custom-select {
+  height: auto !important;
+  min-height: 36px !important;
+  line-height: 1.4 !important;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+
+/* Ocultar botones de salto redundantes entre paginas en cabeceras */
+body.synapse-spatial a[href*="clientes/vilaseca/index.php"].btn,
+body.synapse-spatial a[href*="analisis_conexiones.php"].btn,
+body.synapse-spatial a[href*="datacenter/rooms.php"].btn {
+  display: none !important;
+}
+
+/* ==========================================================================
+   CORRECCION DEFINITIVA DE CONTRASTE DE TEXTO (CLARO = NEGRO | OSCURO = BLANCO)
+   ========================================================================== */
+
+/* Modo Oscuro (Gris Grafito): ningun texto oscuro sobre fondo gris */
+body.synapse-spatial:not(.spatial-light) .text-navy,
+body.synapse-spatial:not(.spatial-light) .text-dark,
+body.synapse-spatial:not(.spatial-light) .text-black,
+body.synapse-spatial:not(.spatial-light) .text-body,
+body.synapse-spatial:not(.spatial-light) .btn-outline-dark,
+body.synapse-spatial:not(.spatial-light) [style*="color:#0f172a"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #0f172a"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#1e293b"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #1e293b"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#334155"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #334155"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#002b49"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #002b49"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#002a54"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #002a54"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#212529"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #212529"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#333"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #333"],
+body.synapse-spatial:not(.spatial-light) [style*="color:#000"],
+body.synapse-spatial:not(.spatial-light) [style*="color: #000"] {
+  color: #f8fafc !important;
+}
+
+body.synapse-spatial:not(.spatial-light) .btn-outline-dark {
+  border-color: var(--sp-border-strong) !important;
+  background: rgba(148, 163, 184, 0.12) !important;
+}
+
+body.synapse-spatial:not(.spatial-light) .badge-light,
+body.synapse-spatial:not(.spatial-light) .badge-white {
+  background-color: var(--sp-surface-elevated) !important;
+  color: #f8fafc !important;
+  border: 1px solid var(--sp-border-strong) !important;
+}
+
+/* Modo Claro (Blanco): asegurar letras negras sobre fondo blanco */
+body.synapse-spatial.spatial-light .card,
+body.synapse-spatial.spatial-light .card-body,
+body.synapse-spatial.spatial-light .pm-main-card,
+body.synapse-spatial.spatial-light .pm-form-card,
+body.synapse-spatial.spatial-light .analysis-header-card,
+body.synapse-spatial.spatial-light .vl-main-shell,
+body.synapse-spatial.spatial-light .stat-kpi-card,
+body.synapse-spatial.spatial-light .ci-table-card,
+body.synapse-spatial.spatial-light .bi-card,
+body.synapse-spatial.spatial-light .bi-chart-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+body.synapse-spatial.spatial-light .card-body .text-white,
+body.synapse-spatial.spatial-light .card-body .text-light {
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light .btn.text-white,
+body.synapse-spatial.spatial-light .badge.text-white,
+body.synapse-spatial.spatial-light .btn-primary,
+body.synapse-spatial.spatial-light .btn-success,
+body.synapse-spatial.spatial-light .btn-danger {
+  color: #ffffff !important;
+}
+
+
+/* ==========================================================================
+   ADAPTACION SPATIAL PARA CMDB (ci_list.php & ci_business_view.php)
+   ========================================================================== */
+body.synapse-spatial a[href*="ci_business_view.php"].btn-action-top,
+body.synapse-spatial a[href*="ci_categories.php"].btn-action-top,
+body.synapse-spatial a[href="ci_list.php"].btn-secondary {
+  display: none !important;
+}
+
+body.synapse-spatial:not(.spatial-light) #myDiagramDiv {
+  background-color: #1e2633 !important;
+}
+body.synapse-spatial.spatial-light #myDiagramDiv {
+  background-color: #ffffff !important;
+}
+
+
+/* Unificacion total de colores del Theme en Ficha Tecnica CMDB (Modal + Pestanas) */
+body.synapse-spatial #modalDetailTabs,
+body.synapse-spatial #modalEditTabs {
+  background: var(--sp-surface) !important;
+  border-bottom: 1px solid var(--sp-border-strong) !important;
+}
+body.synapse-spatial #modalDetailTabs .nav-link,
+body.synapse-spatial #modalEditTabs .nav-link {
+  color: var(--sp-text-muted) !important;
+}
+body.synapse-spatial #modalDetailTabs .nav-link.active,
+body.synapse-spatial #modalEditTabs .nav-link.active {
+  color: var(--sp-accent) !important;
+  background: var(--sp-accent-soft) !important;
+}
+body.synapse-spatial #view-base-attrs,
+body.synapse-spatial #view-hierarchy,
+body.synapse-spatial #view-portmapping,
+body.synapse-spatial #view-zabbix-monitoring,
+body.synapse-spatial #view-manual-survey,
+body.synapse-spatial #ci_cascade_filters_bar {
+  color: var(--sp-text) !important;
+}
+
+
+/* ==========================================================================
+   PORTMAPPING: TABLAS (REGISTROS + MAPA DE PUERTOS) Y ASISTENTE DE LEVANTAMIENTO
+   Contraste garantizado en Modo Oscuro (Gris Grafito + Blanco) y Modo Claro
+   ========================================================================== */
+
+/* 1. Tablas .table-custom-pm (Registros y Mapa de Puertos) en Modo Oscuro */
+body.synapse-spatial:not(.spatial-light) .table-custom-pm {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .table-custom-pm thead th {
+  background-color: #1a2230 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody tr {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody tr:nth-of-type(even) {
+  background-color: #222c3c !important;
+}
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody tr:hover {
+  background-color: #2f3d54 !important;
+}
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody td,
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody td span:not(.badge),
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody td div,
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody td strong,
+body.synapse-spatial:not(.spatial-light) .table-custom-pm tbody td small {
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+
+/* 2. Asistente de Levantamiento (#survey-wizard-content) y Mapa de Puertos (#equipos-portmapping-content) */
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .card,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .card-body,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .card-header,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content .card,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content .card-body,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content .card-header,
+body.synapse-spatial:not(.spatial-light) #survey-list-content .card-header {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content label,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content h4,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content h5,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content h6,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content p,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content label,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content h4,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content h5,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content h6 {
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content table thead th,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content table thead th {
+  background-color: #1a2230 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content table tbody tr,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content table tbody tr {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content table tbody td,
+body.synapse-spatial:not(.spatial-light) #equipos-portmapping-content table tbody td {
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+
+/* 3. Tablas .table-custom-pm en Modo Claro (Blanco + Negro) */
+body.synapse-spatial.spatial-light .table-custom-pm,
+body.synapse-spatial.spatial-light .table-custom-pm tbody tr {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light .table-custom-pm tbody tr:nth-of-type(even) {
+  background-color: #f8fafc !important;
+}
+body.synapse-spatial.spatial-light .table-custom-pm thead th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+body.synapse-spatial.spatial-light .table-custom-pm tbody td {
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+
+/* Contraste integral de texto dentro del Asistente de Levantamiento (#survey-wizard-content) */
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content span:not(.badge),
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content small,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content strong,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content legend,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content div:not(.badge):not(.alert),
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .step-title,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .step-desc {
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .text-muted {
+  color: #cbd5e1 !important;
+}
+
+body.synapse-spatial.spatial-light #survey-wizard-content,
+body.synapse-spatial.spatial-light #survey-wizard-content .card,
+body.synapse-spatial.spatial-light #survey-wizard-content .card-body,
+body.synapse-spatial.spatial-light #survey-wizard-content .card-header {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+body.synapse-spatial.spatial-light #survey-wizard-content label,
+body.synapse-spatial.spatial-light #survey-wizard-content h4,
+body.synapse-spatial.spatial-light #survey-wizard-content h5,
+body.synapse-spatial.spatial-light #survey-wizard-content h6,
+body.synapse-spatial.spatial-light #survey-wizard-content span:not(.badge),
+body.synapse-spatial.spatial-light #survey-wizard-content strong,
+body.synapse-spatial.spatial-light #survey-wizard-content p {
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light #survey-wizard-content .text-muted {
+  color: #334155 !important;
+}
+
+
+/* Eliminar barras y pestanas blancas residuales en el Asistente de Levantamiento (Modo Oscuro) */
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .wizard-nav,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .wizard-steps,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .wizard-step-header,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .pm-wizard-steps,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .pm-section-header,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .section-box-header,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content > div,
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content div[class*="header"],
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content div[class*="banner"],
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content div[class*="steps"],
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content div[class*="bar"] {
+  background: #273244 !important;
+  background-color: #273244 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content button.nav-link:not(.active),
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content a.nav-link:not(.active),
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .wizard-step-btn:not(.active),
+body.synapse-spatial:not(.spatial-light) #survey-wizard-content .pm-step-tab:not(.active) {
+  background: #1a2230 !important;
+  background-color: #1a2230 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+}
+
+
+/* Clases exactas del Asistente de Levantamiento (.step-indicator, .step-item, .callout) */
+body.synapse-spatial:not(.spatial-light) .step-indicator {
+  background: #1a2230 !important;
+  border: 1px solid #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .step-item:not(.active) {
+  background: #273244 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .step-item:not(.active):hover {
+  background: #2f3d54 !important;
+  color: #ffffff !important;
+}
+body.synapse-spatial:not(.spatial-light) .callout,
+body.synapse-spatial:not(.spatial-light) .callout-info,
+body.synapse-spatial:not(.spatial-light) .callout-warning,
+body.synapse-spatial:not(.spatial-light) .callout-success,
+body.synapse-spatial:not(.spatial-light) .callout-danger {
+  background-color: #1e2633 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+  border-left-color: var(--sp-accent) !important;
+}
+
+
+/* ==========================================================================
+   ESTANDAR GLOBAL DE TABLAS ESTILO CMDB-V PARA TODO EL PROYECTO (SPATIAL)
+   Aplica a Datacenter, Portmapping, Diagramas, Operacion, Entregables y DataTables
+   (Excluye hojas imprimibles .pdf-page)
+   ========================================================================== */
+body.synapse-spatial .table-responsive {
+  border-radius: 12px;
+}
+
+/* MODO OSCURO (Gris Grafito CMDB-V) */
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data),
+body.synapse-spatial:not(.spatial-light) table.dataTable {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data) thead th,
+body.synapse-spatial:not(.spatial-light) table.dataTable thead th {
+  background-color: #1a2230 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 11px 12px !important;
+  vertical-align: middle !important;
+}
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data) tbody tr,
+body.synapse-spatial:not(.spatial-light) table.dataTable tbody tr {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  transition: background-color 0.15s ease;
+}
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data) tbody tr:nth-of-type(even),
+body.synapse-spatial:not(.spatial-light) table.dataTable tbody tr.even {
+  background-color: #222c3c !important;
+}
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data) tbody tr:hover,
+body.synapse-spatial:not(.spatial-light) table.dataTable tbody tr:hover {
+  background-color: #2f3d54 !important;
+}
+body.synapse-spatial:not(.spatial-light) table.table:not(.tbl-data) tbody td,
+body.synapse-spatial:not(.spatial-light) table.dataTable tbody td {
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+  padding: 10px 12px !important;
+  vertical-align: middle !important;
+}
+
+/* MODO CLARO (Blanco Limpio CMDB-V) */
+body.synapse-spatial.spatial-light table.table:not(.tbl-data),
+body.synapse-spatial.spatial-light table.dataTable {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+body.synapse-spatial.spatial-light table.table:not(.tbl-data) thead th,
+body.synapse-spatial.spatial-light table.dataTable thead th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 11px 12px !important;
+  vertical-align: middle !important;
+}
+body.synapse-spatial.spatial-light table.table:not(.tbl-data) tbody tr,
+body.synapse-spatial.spatial-light table.dataTable tbody tr {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light table.table:not(.tbl-data) tbody tr:nth-of-type(even),
+body.synapse-spatial.spatial-light table.dataTable tbody tr.even {
+  background-color: #f8fafc !important;
+}
+body.synapse-spatial.spatial-light table.table:not(.tbl-data) tbody tr:hover,
+body.synapse-spatial.spatial-light table.dataTable tbody tr:hover {
+  background-color: #eff6ff !important;
+}
+body.synapse-spatial.spatial-light table.table:not(.tbl-data) tbody td,
+body.synapse-spatial.spatial-light table.dataTable tbody td {
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+  padding: 10px 12px !important;
+  vertical-align: middle !important;
+}
+
+
+/* ==========================================================================
+   FLOOR PLAN (public/datacenter/floor_plan.php) — Contraste Claro / Oscuro
+   ========================================================================== */
+body.synapse-spatial:not(.spatial-light) .sidebar-panel,
+body.synapse-spatial:not(.spatial-light) .floor-wrapper {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .palette-item,
+body.synapse-spatial:not(.spatial-light) .layer-item {
+  background-color: #1a2230 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .palette-item:hover,
+body.synapse-spatial:not(.spatial-light) .layer-item:hover {
+  background-color: #2f3d54 !important;
+}
+body.synapse-spatial:not(.spatial-light) .floor-table th,
+body.synapse-spatial:not(.spatial-light) .floor-table .row-header {
+  background-color: #1a2230 !important;
+  color: #e2e8f0 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .floor-table td {
+  background-color: #1e2633 !important;
+  border-color: #38465d !important;
+  color: #f8fafc !important;
+}
+
+body.synapse-spatial.spatial-light .sidebar-panel,
+body.synapse-spatial.spatial-light .floor-wrapper,
+body.synapse-spatial.spatial-light .palette-item,
+body.synapse-spatial.spatial-light .layer-item {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+body.synapse-spatial.spatial-light .floor-table th,
+body.synapse-spatial.spatial-light .floor-table .row-header {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+body.synapse-spatial.spatial-light .floor-table td {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+
+/* Contraste de Instrucciones y Equipamiento (.palette-item) en Floor Plan */
+body.synapse-spatial:not(.spatial-light) .sidebar-panel h5,
+body.synapse-spatial:not(.spatial-light) .sidebar-panel p,
+body.synapse-spatial:not(.spatial-light) .sidebar-panel li,
+body.synapse-spatial:not(.spatial-light) .sidebar-panel b,
+body.synapse-spatial:not(.spatial-light) .sidebar-panel label,
+body.synapse-spatial:not(.spatial-light) .palette-item,
+body.synapse-spatial:not(.spatial-light) .palette-item span,
+body.synapse-spatial:not(.spatial-light) .palette-item small {
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) .palette-item {
+  background-color: #1a2230 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial.spatial-light .sidebar-panel h5,
+body.synapse-spatial.spatial-light .sidebar-panel p,
+body.synapse-spatial.spatial-light .sidebar-panel li,
+body.synapse-spatial.spatial-light .sidebar-panel b,
+body.synapse-spatial.spatial-light .sidebar-panel label,
+body.synapse-spatial.spatial-light .palette-item,
+body.synapse-spatial.spatial-light .palette-item span,
+body.synapse-spatial.spatial-light .palette-item small {
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light .palette-item {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+
+/* Contraste especifico en items de Equipamiento (Piso 25%, 50%, 75%, AACC, Cant, 0) */
+body.synapse-spatial:not(.spatial-light) #fp-drawer-right .palette-item,
+body.synapse-spatial:not(.spatial-light) #fp-drawer-right .palette-item * {
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) #fp-drawer-right .palette-item {
+  background: #1a2230 !important;
+  background-color: #1a2230 !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) #fp-drawer-right .palette-item .badge {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border: 1px solid #38465d !important;
+}
+
+body.synapse-spatial.spatial-light #fp-drawer-right .palette-item,
+body.synapse-spatial.spatial-light #fp-drawer-right .palette-item * {
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light #fp-drawer-right .palette-item {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+body.synapse-spatial.spatial-light #fp-drawer-right .palette-item .badge {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+
+/* ==========================================================================
+   ANALISIS DE DISPONIBILIDAD (datacenter/analisis.php) — Contraste Claro/Oscuro
+   ========================================================================== */
+body.synapse-spatial:not(.spatial-light) .metric-card,
+body.synapse-spatial:not(.spatial-light) .panel-details-premium,
+body.synapse-spatial:not(.spatial-light) .legend-box {
+  background-color: #273244 !important;
+  color: #f8fafc !important;
+  border-color: #38465d !important;
+}
+body.synapse-spatial:not(.spatial-light) .metric-card *,
+body.synapse-spatial:not(.spatial-light) .panel-details-premium *:not(.badge):not(.btn),
+body.synapse-spatial:not(.spatial-light) .legend-box * {
+  color: #f8fafc !important;
+}
+body.synapse-spatial:not(.spatial-light) .metric-card .text-muted,
+body.synapse-spatial:not(.spatial-light) .panel-details-premium .text-muted {
+  color: #cbd5e1 !important;
+}
+
+body.synapse-spatial.spatial-light .metric-card,
+body.synapse-spatial.spatial-light .panel-details-premium,
+body.synapse-spatial.spatial-light .legend-box {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+body.synapse-spatial.spatial-light .metric-card *:not(.badge):not(.btn),
+body.synapse-spatial.spatial-light .panel-details-premium *:not(.badge):not(.btn),
+body.synapse-spatial.spatial-light .legend-box * {
+  color: #0f172a !important;
+}
+body.synapse-spatial.spatial-light .metric-card .text-muted,
+body.synapse-spatial.spatial-light .panel-details-premium .text-muted {
+  color: #475569 !important;
+}

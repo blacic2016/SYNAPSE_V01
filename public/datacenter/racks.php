@@ -104,10 +104,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
             try {
+                $pdo->beginTransaction();
+
+                // 1. Limpiar archivos fisicos de fotografias del rack
+                $stmtPhotos = $pdo->prepare("SELECT photos_json FROM dc_racks WHERE id = ?");
+                $stmtPhotos->execute([$id]);
+                $photosRaw = $stmtPhotos->fetchColumn();
+                if ($photosRaw) {
+                    $photos = json_decode($photosRaw, true) ?: [];
+                    foreach ($photos as $p) {
+                        $pUrl = $p['url'] ?? '';
+                        if (!empty($pUrl)) {
+                            $filePath = dirname(__DIR__, 2) . '/' . ltrim($pUrl, '/');
+                            if (file_exists($filePath) && strpos($filePath, 'storage/uploads/racks/') !== false) {
+                                @unlink($filePath);
+                            }
+                        }
+                    }
+                }
+
+                // 2. Eliminar dispositivos asociados en cascada para evitar error de clave foranea
+                $stmtDevs = $pdo->prepare("DELETE FROM dc_rack_devices WHERE rack_id = ?");
+                $stmtDevs->execute([$id]);
+
+                // 3. Eliminar el rack
                 $stmt = $pdo->prepare("DELETE FROM dc_racks WHERE id = ?");
                 $stmt->execute([$id]);
-                $_SESSION['flash_msg'] = "Rack eliminado correctamente.";
+
+                $pdo->commit();
+                $_SESSION['flash_msg'] = "Rack y sus dispositivos asociados eliminados correctamente.";
             } catch (Exception $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 $_SESSION['flash_error'] = "Error al eliminar rack: " . $e->getMessage();
             }
         }
@@ -124,7 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Cargar Cuartos disponibles (filtrados por cliente si aplica)
-$roomsQuery = "SELECT id, name, location FROM dc_rooms WHERE 1=1";
+$roomsQuery = "SELECT id, name, location, location_detail, client, city FROM dc_rooms WHERE 1=1";
 $roomsParams = [];
 if (!empty($client_filter)) {
     $roomsQuery .= " AND (UPPER(client) = UPPER(?) OR client IS NULL OR client = '')";
@@ -344,6 +373,82 @@ require_once __DIR__ . '/../partials/header.php';
         </div>
     </div>
 
+    <!-- TARJETA DE FILTROS ANIDADOS EN CASCADA -->
+    <div class="card border shadow-xs mb-3" style="border-radius: 10px; border-left: 4px solid var(--color-accent) !important; background: var(--bg-surface); border-color: var(--border-grid);">
+        <div class="card-body p-3" style="background: var(--bg-canvas);">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap: 8px;">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                    <span class="badge badge-pill text-white px-2 py-1 font-weight-bold" style="background: var(--sonda-navy, #0F172A); font-size: 0.72rem; letter-spacing: 0.5px;">
+                        <i class="fas fa-sliders-h mr-1" style="color: var(--color-accent);"></i>FILTROS ANIDADOS
+                    </span>
+                    <small class="text-muted font-weight-bold">Filtros dinámicos en cascada: la selección de Ciudad acota Sedes, Salas y Bastidores en tiempo real con paginación máxima de 20.</small>
+                    <span class="badge badge-pill badge-info text-white font-weight-bold ml-1" id="racks-active-filter-badge" style="display:none; font-size: 0.72rem;">Filtro activo</span>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-xs btn-outline-danger font-weight-bold px-2 py-1 shadow-xs" id="btn-reset-racks-filters" onclick="resetRacksFilters()">
+                        <i class="fas fa-undo-alt mr-1"></i> Limpiar Filtros
+                    </button>
+                </div>
+            </div>
+            <div class="row align-items-center" style="row-gap: 10px;">
+                <!-- 1. CIUDAD -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-city text-info mr-1"></i> 1. Ciudad:
+                    </label>
+                    <select id="rack-filter-city" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todas las Ciudades</option>
+                    </select>
+                </div>
+
+                <!-- 2. SEDE / UBICACIÓN -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> 2. Sede / Ubicación:
+                    </label>
+                    <select id="rack-filter-location" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todas las Sedes</option>
+                    </select>
+                </div>
+
+                <!-- 3. CUARTO / SALA -->
+                <div class="col-md-2 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-door-open text-primary mr-1"></i> 3. Sala / Cuarto:
+                    </label>
+                    <select id="rack-filter-room" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todas las Salas</option>
+                    </select>
+                </div>
+
+                <!-- 4. RACK / BASTIDOR -->
+                <div class="col-md-2 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-server text-warning mr-1"></i> 4. Rack:
+                    </label>
+                    <select id="rack-filter-name" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todos los Racks</option>
+                    </select>
+                </div>
+
+                <!-- 5. BÚSQUEDA RÁPIDA -->
+                <div class="col-md-2 col-sm-12">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-search text-secondary mr-1"></i> 5. Búsqueda:
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="rack-filter-search" class="form-control font-weight-bold border-secondary" placeholder="Buscar...">
+                        <div class="input-group-append">
+                            <button class="btn btn-outline-secondary" type="button" onclick="$('#rack-filter-search').val('').trigger('input');" title="Limpiar">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- TARJETA PRINCIPAL -->
     <div class="card card-outline card-primary shadow-xs" style="border-radius: 10px; overflow: hidden; border: 1px solid var(--border-grid);">
         <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
@@ -368,7 +473,7 @@ require_once __DIR__ . '/../partials/header.php';
             </div>
 
             <div class="text-muted small">
-                Total Racks registrados: <strong><?php echo count($racks); ?></strong>
+                Racks listados: <strong><span id="racks-visible-count"><?php echo count($racks); ?></span> de <?php echo count($racks); ?></strong>
             </div>
         </div>
 
@@ -389,8 +494,16 @@ require_once __DIR__ . '/../partials/header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($racks as $rack): ?>
-                            <tr>
+                        <?php foreach ($racks as $rack): 
+                            $rkCity = trim($rack['city'] ?: 'No asignada');
+                            $rkLoc = trim($rack['location'] ?: 'General');
+                            $rkRoom = trim($rack['room_name'] ?? 'Sin Cuarto');
+                            $rkName = trim($rack['name'] ?? '');
+                        ?>
+                            <tr data-city="<?php echo htmlspecialchars($rkCity, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-location="<?php echo htmlspecialchars($rkLoc, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-room="<?php echo htmlspecialchars($rkRoom, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-name="<?php echo htmlspecialchars($rkName, ENT_QUOTES, 'UTF-8'); ?>">
                                 <td class="font-weight-bold text-muted" data-order="<?php echo (int)$rack['id']; ?>"><?php echo $rack['id']; ?></td>
                                 <td data-order="<?php echo htmlspecialchars($rack['client'] ?: 'VILASECA'); ?>">
                                     <span class="badge badge-warning text-dark font-weight-bold">
@@ -443,10 +556,10 @@ require_once __DIR__ . '/../partials/header.php';
                                         <a href="rack_builder.php?id=<?php echo $rack['id']; ?><?php echo $client_filter ? '&cliente=' . urlencode($client_filter) : ''; ?>" class="btn btn-outline-secondary font-weight-bold" title="Abrir Rack Builder 2D">
                                             <i class="fas fa-cubes"></i>
                                         </a>
-                                        <button type="button" class="btn btn-info font-weight-bold" title="Editar Propiedades" onclick="editRack(<?php echo htmlspecialchars(json_encode($rack), ENT_QUOTES, 'UTF-8'); ?>)">
+                                        <button type="button" class="btn btn-info font-weight-bold btn-edit-rack" title="Editar Propiedades" data-id="<?php echo (int)$rack['id']; ?>">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <button type="button" class="btn btn-danger font-weight-bold" title="Eliminar Rack" onclick="deleteRack(<?php echo $rack['id']; ?>, '<?php echo addslashes($rack['name']); ?>')">
+                                        <button type="button" class="btn btn-danger font-weight-bold btn-delete-rack" title="Eliminar Rack" data-id="<?php echo (int)$rack['id']; ?>">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
@@ -505,7 +618,7 @@ require_once __DIR__ . '/../partials/header.php';
                         <!-- CIUDAD (OBLIGATORIO) -->
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold text-navy small">Ciudad <span class="text-danger">*</span></label>
-                            <input type="text" name="city" list="list_cities" class="form-control font-weight-bold" 
+                            <input type="text" name="city" id="create_city" list="list_cities" class="form-control font-weight-bold" 
                                    required placeholder="Ej. Quito, Guayaquil...">
                             <small class="text-muted">Ciudad física donde se ubica el bastidor.</small>
                         </div>
@@ -513,7 +626,7 @@ require_once __DIR__ . '/../partials/header.php';
                         <!-- UBICACIÓN (OBLIGATORIO) -->
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold text-navy small">Ubicación / Sede <span class="text-danger">*</span></label>
-                            <input type="text" name="location" list="list_locations" class="form-control font-weight-bold" 
+                            <input type="text" name="location" id="create_location" list="list_locations" class="form-control font-weight-bold" 
                                    required placeholder="Ej. FADESA QUITO, SEMVRA QUITO...">
                             <small class="text-muted">Edificio, planta o sede técnica.</small>
                         </div>
@@ -529,15 +642,10 @@ require_once __DIR__ . '/../partials/header.php';
                         <!-- CUARTO / SALA (ROOM) -->
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold text-navy small">Cuarto / Sala (Opcional)</label>
-                            <select name="room_id" class="form-control font-weight-bold">
+                            <select name="room_id" id="create_room_id" class="form-control font-weight-bold">
                                 <option value="0">-- Sin Asignar a Sala --</option>
-                                <?php foreach ($rooms as $rm): ?>
-                                    <option value="<?php echo $rm['id']; ?>" <?php echo $room_filter == $rm['id'] ? 'selected' : ''; ?>>
-                                        <?php echo htmlspecialchars($rm['name'] . ($rm['location'] ? ' (' . $rm['location'] . ')' : '')); ?>
-                                    </option>
-                                <?php endforeach; ?>
                             </select>
-                            <small class="text-muted">Permite ubicar el rack en el plano 2D de Datacenter.</small>
+                            <small class="text-muted text-info"><i class="fas fa-info-circle mr-1"></i>Solo se listan salas de la Ciudad y Sede elegidas.</small>
                         </div>
 
                         <!-- CAPACIDAD EN U -->
@@ -661,41 +769,153 @@ require_once __DIR__ . '/../partials/header.php';
 </div>
 
 <script>
-    function deleteRack(id, name) {
-        if (confirm(`¿Estás seguro de que deseas eliminar el rack "${name}"? Se perderán las asignaciones de equipos dentro del bastidor.`)) {
-            let form = document.createElement('form');
-            form.method = 'POST';
-            form.action = 'racks.php<?php echo $client_filter ? "?cliente=" . urlencode($client_filter) : ""; ?>';
-            
-            let act = document.createElement('input');
-            act.type = 'hidden';
-            act.name = 'action';
-            act.value = 'delete';
-            form.appendChild(act);
-            
-            let idInp = document.createElement('input');
-            idInp.type = 'hidden';
-            idInp.name = 'id';
-            idInp.value = id;
-            form.appendChild(idInp);
-            
-            document.body.appendChild(form);
-            form.submit();
+    function deleteRack(id, name, $row) {
+        if (!$row || !$row.length) {
+            $row = $(`tr[data-id="${id}"]`);
+        }
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '¿Eliminar Rack?',
+                html: `¿Estás seguro de que deseas eliminar el bastidor <strong>${$('<div>').text(name).html()}</strong>?<br><small class="text-danger mt-2 d-block"><i class="fas fa-exclamation-triangle mr-1"></i>Se eliminarán también los equipos y asignaciones dentro de este rack.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="fas fa-trash mr-1"></i> Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return fetch('api.php?action=delete_rack', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: `id=${encodeURIComponent(id)}`
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (!data.success) {
+                            throw new Error(data.message || 'No se pudo eliminar el rack.');
+                        }
+                        return data;
+                    })
+                    .catch(error => {
+                        Swal.showValidationMessage(`Error: ${error.message}`);
+                    });
+                },
+                allowOutsideClick: () => !Swal.isLoading()
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Eliminado!',
+                        text: `El rack "${name}" ha sido eliminado exitosamente.`,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+
+                    // Remover fila de la tabla en vivo sin recargar
+                    if (racksTable && $row && $row.length) {
+                        racksTable.row($row).remove().draw(false);
+                        updateRacksFilterBadgeAndCount();
+                    } else {
+                        setTimeout(() => window.location.reload(), 1200);
+                    }
+                }
+            });
+        } else {
+            if (confirm(`¿Estás seguro de que deseas eliminar el rack "${name}"? Se perderán las asignaciones de equipos dentro del bastidor.`)) {
+                let form = document.createElement('form');
+                form.method = 'POST';
+                form.action = 'racks.php<?php echo $client_filter ? "?cliente=" . urlencode($client_filter) : ""; ?>';
+                let act = document.createElement('input'); act.type = 'hidden'; act.name = 'action'; act.value = 'delete'; form.appendChild(act);
+                let idInp = document.createElement('input'); idInp.type = 'hidden'; idInp.name = 'id'; idInp.value = id; form.appendChild(idInp);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+    }
+
+    const RACKS_DATA_MAP = <?php 
+        $rMap = [];
+        foreach ($racks as $rItem) {
+            $rMap[(int)$rItem['id']] = $rItem;
+        }
+        echo json_encode($rMap, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+    ?> || {};
+
+    const ALL_MODAL_ROOMS = <?php echo json_encode(array_map(function($rm) {
+        return [
+            'id' => (int)($rm['id'] ?? 0),
+            'name' => trim(($rm['name'] ?? '') ?: ''),
+            'city' => trim(($rm['city'] ?? '') ?: 'No asignada'),
+            'location' => trim(($rm['location'] ?? '') ?: (($rm['location_detail'] ?? '') ?: 'General'))
+        ];
+    }, $rooms), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+    function filterModalRooms(modalPrefix, city, location, selectedRoomId) {
+        const selectElem = $(`#${modalPrefix}_room_id`);
+        if (!selectElem.length) return;
+        selectElem.empty();
+        selectElem.append($('<option>').val(0).text('-- Sin Asignar a Sala --'));
+
+        const cityUpper = (city || '').trim().toUpperCase();
+        const locUpper = (location || '').trim().toUpperCase();
+
+        const matching = ALL_MODAL_ROOMS.filter(rm => {
+            const matchCity = !cityUpper || (rm.city && rm.city.trim().toUpperCase() === cityUpper);
+            const matchLoc = !locUpper || (rm.location && rm.location.trim().toUpperCase() === locUpper);
+            return matchCity && matchLoc;
+        }).sort((a,b) => a.name.localeCompare(b.name));
+
+        matching.forEach(rm => {
+            selectElem.append($('<option>').val(rm.id).text(`${rm.name} (${rm.location})`));
+        });
+
+        if (selectedRoomId > 0 && matching.some(m => m.id == selectedRoomId)) {
+            selectElem.val(selectedRoomId);
+        } else {
+            selectElem.val(0);
         }
     }
 
     function editRack(rack) {
+        if (!rack) return;
         $("#edit_rack_id").val(rack.id);
         $("#edit_client").val(rack.client || 'VILASECA');
         $("#edit_city").val(rack.city || '');
         $("#edit_location").val(rack.location || '');
-        $("#edit_name").val(rack.name);
-        $("#edit_room_id").val(rack.room_id || 0);
-        $("#edit_total_u").val(rack.total_u);
+        $("#edit_name").val(rack.name || '');
+        filterModalRooms('edit', rack.city, rack.location, rack.room_id || 0);
+        $("#edit_total_u").val(rack.total_u || 42);
         $("#edit_numbering_dir").val(rack.numbering_dir || 'DOWN');
         $("#edit_description").val(rack.description || '');
         $("#editRackModal").modal('show');
     }
+
+    // Delegación de eventos sobre la tabla para asegurar funcionamiento en cualquier página de DataTables
+    $(document).on('click', '.btn-edit-rack', function(e) {
+        e.preventDefault();
+        const rId = $(this).data('id');
+        const rackObj = RACKS_DATA_MAP[rId];
+        if (rackObj) {
+            editRack(rackObj);
+        } else {
+            console.error('Rack no encontrado para edición:', rId);
+        }
+    });
+
+    $(document).on('click', '.btn-delete-rack', function(e) {
+        e.preventDefault();
+        const btn = $(this);
+        const rId = btn.data('id');
+        const rackObj = RACKS_DATA_MAP[rId];
+        const rName = rackObj ? rackObj.name : (btn.attr('data-name') || 'Rack');
+        deleteRack(rId, rName, btn.closest('tr'));
+    });
 </script>
 
 <?php require_once __DIR__ . '/partials/rack_infographic_modal.php'; ?>
@@ -705,20 +925,66 @@ require_once __DIR__ . '/../partials/header.php';
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs4@1.11.5/js/dataTables.bootstrap4.min.js"></script>
 
 <script>
+// Datos base de racks para filtrado anidado en cascada
+const ALL_RACKS = <?php echo json_encode(array_map(function($r) {
+    return [
+        'id' => (int)$r['id'],
+        'city' => trim($r['city'] ?: 'No asignada'),
+        'location' => trim($r['location'] ?: 'General'),
+        'room_name' => trim($r['room_name'] ?: 'Sin Cuarto'),
+        'name' => trim($r['name'] ?: '')
+    ];
+}, $racks), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+let racksTable = null;
+
+// Filtro personalizado de DataTables para Racks
+$.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (!settings.nTable || settings.nTable.id !== 'racksTable') {
+        return true;
+    }
+    const rowNode = settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+    if (!rowNode) return true;
+
+    const $row = $(rowNode);
+    const rowCity = ($row.attr('data-city') || '').trim().toUpperCase();
+    const rowLoc = ($row.attr('data-location') || '').trim().toUpperCase();
+    const rowRoom = ($row.attr('data-room') || '').trim().toUpperCase();
+    const rowName = ($row.attr('data-name') || '').trim().toUpperCase();
+
+    const filterCity = ($('#rack-filter-city').val() || 'all').trim().toUpperCase();
+    const filterLoc = ($('#rack-filter-location').val() || 'all').trim().toUpperCase();
+    const filterRoom = ($('#rack-filter-room').val() || 'all').trim().toUpperCase();
+    const filterName = ($('#rack-filter-name').val() || 'all').trim().toUpperCase();
+
+    if (filterCity !== 'ALL' && rowCity !== filterCity) {
+        return false;
+    }
+    if (filterLoc !== 'ALL' && rowLoc !== filterLoc) {
+        return false;
+    }
+    if (filterRoom !== 'ALL' && rowRoom !== filterRoom) {
+        return false;
+    }
+    if (filterName !== 'ALL' && rowName !== filterName) {
+        return false;
+    }
+    return true;
+});
+
 $(document).ready(function() {
-    $('#racksTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "Todos"]],
+    // 1. Inicializar DataTables con paginación máxima de 20
+    racksTable = $('#racksTable').DataTable({
+        pageLength: 20,
+        lengthMenu: [[10, 20], [10, "20 (Máximo)"]],
         order: [[5, 'asc']], // Ordenar por Nombre de Rack ascendente por defecto
         columnDefs: [
             { targets: 'no-sort', orderable: false, searchable: false }
         ],
-        dom: "<'row mb-2 align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'f>>" +
+        dom: "<'row mb-2 align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'i>>" +
              "<'row'<'col-sm-12'tr>>" +
              "<'row mt-3 align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7 d-flex justify-content-md-end'p>>",
         language: {
-            search: "<i class='fas fa-search text-muted mr-1'></i> Buscar:",
-            searchPlaceholder: "Nombre, ciudad, sede, cliente...",
             lengthMenu: "Mostrar _MENU_ racks por página",
             info: "Mostrando _START_ a _END_ de _TOTAL_ racks",
             infoEmpty: "Mostrando 0 a 0 de 0 racks",
@@ -734,7 +1000,260 @@ $(document).ready(function() {
         },
         autoWidth: false
     });
+
+    // 2. Poblar opciones iniciales de los filtros anidados
+    initNestedRacksFilters();
+
+    // 3. Eventos en cascada
+    $('#rack-filter-city').on('change', function() {
+        const selectedCity = $(this).val();
+        updateRacksLocationDropdown(selectedCity);
+        applyRacksFilters();
+    });
+
+    $('#rack-filter-location').on('change', function() {
+        const selectedCity = $('#rack-filter-city').val();
+        const selectedLoc = $(this).val();
+        updateRacksRoomDropdown(selectedCity, selectedLoc);
+        applyRacksFilters();
+    });
+
+    $('#rack-filter-room').on('change', function() {
+        const selectedCity = $('#rack-filter-city').val();
+        const selectedLoc = $('#rack-filter-location').val();
+        const selectedRoom = $(this).val();
+        updateRacksNameDropdown(selectedCity, selectedLoc, selectedRoom);
+        applyRacksFilters();
+    });
+
+    $('#rack-filter-name').on('change', function() {
+        applyRacksFilters();
+    });
+
+    $('#rack-filter-search').on('input keyup', function() {
+        applyRacksFilters();
+    });
+
+    // Filtro dinámico de salas en modales para prevenir mezclar racks de distintas localidades
+    $('#create_city, #create_location').on('input change blur', function() {
+        filterModalRooms('create', $('#create_city').val(), $('#create_location').val(), $('#create_room_id').val());
+    });
+    $('#createRackModal').on('show.bs.modal', function() {
+        filterModalRooms('create', $('#create_city').val(), $('#create_location').val(), 0);
+    });
+
+    $('#edit_city, #edit_location').on('input change blur', function() {
+        filterModalRooms('edit', $('#edit_city').val(), $('#edit_location').val(), $('#edit_room_id').val());
+    });
+
+    // Detección automática de rack específico desde la URL (?id=, ?rack_id= o ?search=)
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetRackId = parseInt(urlParams.get('id') || urlParams.get('rack_id') || 0);
+    const targetSearch = (urlParams.get('search') || '').trim();
+
+    if (targetSearch !== '') {
+        $('#rack-filter-search').val(targetSearch);
+        applyRacksFilters();
+    } else if (targetRackId > 0) {
+        const foundRack = ALL_RACKS.find(r => parseInt(r.id) === targetRackId);
+        if (foundRack && foundRack.name) {
+            $('#rack-filter-search').val(foundRack.name);
+            applyRacksFilters();
+        }
+    }
+
+    if (targetRackId > 0) {
+        // Abrir automáticamente la vista infográfica del rack específico
+        setTimeout(function() {
+            if (typeof openRackView === 'function') {
+                openRackView(targetRackId);
+            }
+        }, 300);
+    }
+
+    // Contador y badge inicial
+    updateRacksFilterBadgeAndCount();
 });
+
+// Inicializar selects
+function initNestedRacksFilters() {
+    const citiesMap = new Map();
+    ALL_RACKS.forEach(r => {
+        const c = (r.city || '').trim();
+        if (c) {
+            const key = c.toUpperCase();
+            if (!citiesMap.has(key)) {
+                citiesMap.set(key, c);
+            }
+        }
+    });
+
+    const citySelect = $('#rack-filter-city');
+    citySelect.empty().append($('<option>').val('all').text('Todas las Ciudades (' + citiesMap.size + ')'));
+    Array.from(citiesMap.values()).sort((a,b) => a.localeCompare(b)).forEach(c => {
+        citySelect.append($('<option>').val(c).text(c));
+    });
+
+    updateRacksLocationDropdown('all');
+}
+
+// Actualizar sedes según la ciudad seleccionada
+function updateRacksLocationDropdown(city) {
+    const locMap = new Map();
+    const cityUpper = (city || 'all').trim().toUpperCase();
+    ALL_RACKS.forEach(r => {
+        if (cityUpper === 'ALL' || (r.city && r.city.trim().toUpperCase() === cityUpper)) {
+            const l = (r.location || '').trim();
+            if (l) {
+                const key = l.toUpperCase();
+                if (!locMap.has(key)) {
+                    locMap.set(key, l);
+                }
+            }
+        }
+    });
+
+    const locSelect = $('#rack-filter-location');
+    const currentLoc = locSelect.val();
+    locSelect.empty().append($('<option>').val('all').text('Todas las Sedes (' + locMap.size + ')'));
+    Array.from(locMap.values()).sort((a,b) => a.localeCompare(b)).forEach(l => {
+        locSelect.append($('<option>').val(l).text(l));
+    });
+
+    if (currentLoc && locMap.has(currentLoc.toUpperCase())) {
+        locSelect.val(currentLoc);
+    } else {
+        locSelect.val('all');
+    }
+
+    updateRacksRoomDropdown(city, locSelect.val());
+}
+
+// Actualizar salas según ciudad y sede
+function updateRacksRoomDropdown(city, location) {
+    const roomMap = new Map();
+    const cityUpper = (city || 'all').trim().toUpperCase();
+    const locUpper = (location || 'all').trim().toUpperCase();
+    ALL_RACKS.forEach(r => {
+        const matchCity = (cityUpper === 'ALL' || (r.city && r.city.trim().toUpperCase() === cityUpper));
+        const matchLoc = (locUpper === 'ALL' || (r.location && r.location.trim().toUpperCase() === locUpper));
+        if (matchCity && matchLoc && r.room_name) {
+            const rm = r.room_name.trim();
+            const key = rm.toUpperCase();
+            if (!roomMap.has(key)) {
+                roomMap.set(key, rm);
+            }
+        }
+    });
+
+    const roomSelect = $('#rack-filter-room');
+    const currentRoom = roomSelect.val();
+    roomSelect.empty().append($('<option>').val('all').text('Todas las Salas (' + roomMap.size + ')'));
+    Array.from(roomMap.values()).sort((a,b) => a.localeCompare(b)).forEach(rm => {
+        roomSelect.append($('<option>').val(rm).text(rm));
+    });
+
+    if (currentRoom && roomMap.has(currentRoom.toUpperCase())) {
+        roomSelect.val(currentRoom);
+    } else {
+        roomSelect.val('all');
+    }
+
+    updateRacksNameDropdown(city, location, roomSelect.val());
+}
+
+// Actualizar racks según ciudad, sede y sala
+function updateRacksNameDropdown(city, location, room) {
+    const nameMap = new Map();
+    const cityUpper = (city || 'all').trim().toUpperCase();
+    const locUpper = (location || 'all').trim().toUpperCase();
+    const roomUpper = (room || 'all').trim().toUpperCase();
+    ALL_RACKS.forEach(r => {
+        const matchCity = (cityUpper === 'ALL' || (r.city && r.city.trim().toUpperCase() === cityUpper));
+        const matchLoc = (locUpper === 'ALL' || (r.location && r.location.trim().toUpperCase() === locUpper));
+        const matchRoom = (roomUpper === 'ALL' || (r.room_name && r.room_name.trim().toUpperCase() === roomUpper));
+        if (matchCity && matchLoc && matchRoom && r.name) {
+            const n = r.name.trim();
+            const key = n.toUpperCase();
+            if (!nameMap.has(key)) {
+                nameMap.set(key, n);
+            }
+        }
+    });
+
+    const nameSelect = $('#rack-filter-name');
+    const currentName = nameSelect.val();
+    nameSelect.empty().append($('<option>').val('all').text('Todos los Racks (' + nameMap.size + ')'));
+    Array.from(nameMap.values()).sort((a,b) => a.localeCompare(b)).forEach(n => {
+        nameSelect.append($('<option>').val(n).text(n));
+    });
+
+    if (currentName && nameMap.has(currentName.toUpperCase())) {
+        nameSelect.val(currentName);
+    } else {
+        nameSelect.val('all');
+    }
+}
+
+// Aplicar filtros anidados en DataTables
+function applyRacksFilters() {
+    if (!racksTable) return;
+
+    const searchVal = $('#rack-filter-search').val().trim();
+    racksTable.search(searchVal);
+    racksTable.draw();
+
+    updateRacksFilterBadgeAndCount();
+}
+
+function updateRacksFilterBadgeAndCount() {
+    if (!racksTable) return;
+    const cityVal = $('#rack-filter-city').val();
+    const locVal = $('#rack-filter-location').val();
+    const roomVal = $('#rack-filter-room').val();
+    const nameVal = $('#rack-filter-name').val();
+    const searchVal = $('#rack-filter-search').val().trim();
+
+    const isFiltered = (cityVal !== 'all' || locVal !== 'all' || roomVal !== 'all' || nameVal !== 'all' || searchVal !== '');
+    $('#racks-active-filter-badge').toggle(isFiltered);
+
+    const info = racksTable.page.info();
+    $('#racks-visible-count').text(info.recordsDisplay);
+}
+
+// Limpiar filtros
+function resetRacksFilters() {
+    $('#rack-filter-city').val('all');
+    updateRacksLocationDropdown('all');
+    $('#rack-filter-location').val('all');
+    updateRacksRoomDropdown('all', 'all');
+    $('#rack-filter-room').val('all');
+    updateRacksNameDropdown('all', 'all', 'all');
+    $('#rack-filter-name').val('all');
+    $('#rack-filter-search').val('');
+
+    // Limpiar estado DataTables
+    if (racksTable) {
+        racksTable.search('').draw();
+    }
+
+    // Limpiar parámetros residuales de URL (room_id, id, rack_id, search) sin recargar
+    if (window.history && window.history.replaceState) {
+        const url = new URL(window.location.href);
+        let hadFilters = false;
+        ['room_id', 'id', 'rack_id', 'search'].forEach(p => {
+            if (url.searchParams.has(p)) {
+                url.searchParams.delete(p);
+                hadFilters = true;
+            }
+        });
+        if (hadFilters) {
+            window.history.replaceState({}, document.title, url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : ''));
+        }
+    }
+
+    applyRacksFilters();
+}
 </script>
 
 <script src="js/rack_infographic.js?v=<?php echo filemtime(__DIR__ . '/js/rack_infographic.js'); ?>"></script>

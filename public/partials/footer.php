@@ -6,9 +6,9 @@
 
   <footer class="main-footer">
     <div class="float-right d-none d-sm-block">
-      <b>Version</b> 1.0
+      <b>SYNAPSE</b> v1.0
     </div>
-    <strong>CMDB Vilaseca &copy; 2024-2026.</strong> All rights reserved.
+    <strong>SYNAPSE &copy; 2024-2026.</strong> Todos los derechos reservados.
   </footer>
 
 </div>
@@ -18,6 +18,8 @@
 <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/js/adminlte.min.js"></script>
 <!-- Toastr -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<!-- SYNAPSE Spatial Command Controller -->
+<script src="<?php echo defined('PUBLIC_URL_PREFIX') ? PUBLIC_URL_PREFIX : '/public'; ?>/assets/js/synapse_spatial.js?v=<?php echo file_exists(__DIR__ . '/../assets/js/synapse_spatial.js') ? filemtime(__DIR__ . '/../assets/js/synapse_spatial.js') : time(); ?>"></script>
 
 <script>
 $(function() {

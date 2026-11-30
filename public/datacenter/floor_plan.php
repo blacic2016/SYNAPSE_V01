@@ -13,8 +13,52 @@ $pdo = getPDO();
 $room_id = (int)($_GET['room_id'] ?? $_GET['id'] ?? 0);
 $client_filter = trim($_GET['cliente'] ?? $_GET['client'] ?? '');
 
+// Cargar todos los cuartos disponibles para el filtro Ciudad -> Localidad -> Sala (con inferencia de Ciudad incl. Daule)
+$roomsSql = "
+    SELECT r.id, r.name,
+           COALESCE(
+               NULLIF(TRIM(r.city), ''),
+               (SELECT NULLIF(TRIM(rk.city), '') FROM dc_racks rk WHERE rk.room_id = r.id AND TRIM(COALESCE(rk.city, '')) != '' LIMIT 1),
+               ''
+           ) AS city,
+           COALESCE(NULLIF(TRIM(r.location), ''), 'Sin Localidad') AS location
+    FROM dc_rooms r
+    WHERE 1=1
+";
+$roomsParams = [];
+if ($client_filter !== '') {
+    $roomsSql .= " AND (UPPER(r.client) LIKE UPPER(?) OR r.client IS NULL OR r.client = '')";
+    $roomsParams[] = '%' . $client_filter . '%';
+}
+$roomsSql .= " ORDER BY city ASC, location ASC, r.name ASC";
+$stmtAllRooms = $pdo->prepare($roomsSql);
+$stmtAllRooms->execute($roomsParams);
+$all_rooms_2d = $stmtAllRooms->fetchAll(PDO::FETCH_ASSOC);
+foreach ($all_rooms_2d as &$rm2d) {
+    if (trim((string)$rm2d['city']) === '') {
+        $uLoc = mb_strtoupper((string)$rm2d['location'] . ' ' . (string)$rm2d['name'], 'UTF-8');
+        if (strpos($uLoc, 'DAULE') !== false) $rm2d['city'] = 'Daule';
+        elseif (strpos($uLoc, 'QUITO') !== false || strpos($uLoc, 'AMAGUA') !== false) $rm2d['city'] = 'Quito';
+        elseif (strpos($uLoc, 'MANTA') !== false) $rm2d['city'] = 'Manta';
+        elseif (strpos($uLoc, 'BABAHOYO') !== false) $rm2d['city'] = 'Babahoyo';
+        elseif (strpos($uLoc, 'PEDRO CARBO') !== false || strpos($uLoc, 'SABANILLA') !== false) $rm2d['city'] = 'Pedro Carbo';
+        elseif (strpos($uLoc, 'CUENCA') !== false) $rm2d['city'] = 'Cuenca';
+        elseif (strpos($uLoc, 'AMBATO') !== false) $rm2d['city'] = 'Ambato';
+        elseif (strpos($uLoc, 'MACHALA') !== false) $rm2d['city'] = 'Machala';
+        elseif (strpos($uLoc, 'DURAN') !== false || strpos($uLoc, 'DURÁN') !== false) $rm2d['city'] = 'Durán';
+        elseif (strpos($uLoc, 'MILAGRO') !== false) $rm2d['city'] = 'Milagro';
+        elseif (strpos($uLoc, 'GUAYAQUIL') !== false || strpos($uLoc, 'GYE') !== false) $rm2d['city'] = 'Guayaquil';
+        else $rm2d['city'] = 'Guayaquil';
+    }
+}
+unset($rm2d);
+
+if (!$room_id && !empty($all_rooms_2d)) {
+    $room_id = (int)$all_rooms_2d[0]['id'];
+}
+
 if (!$room_id) {
-    die("ID de Cuarto no proporcionado.");
+    die("No hay cuartos disponibles para diseñar en 2D.");
 }
 
 $stmt = $pdo->prepare("SELECT * FROM dc_rooms WHERE id = ?");
@@ -87,6 +131,73 @@ for ($i = 1; $i <= $tiles_y; $i++) {
 }
 $hide_content_header = true;
 require_once __DIR__ . '/../partials/header.php';
+?>
+<script>
+const FP2D_ROOMS = <?php echo json_encode($all_rooms_2d, JSON_UNESCAPED_UNICODE); ?>;
+const FP2D_CUR_ROOM_ID = <?php echo (int)$room_id; ?>;
+const FP2D_CLIENT = <?php echo json_encode($client_filter); ?>;
+
+function fp2dInitFilters() {
+    const cur = FP2D_ROOMS.find(r => Number(r.id) === FP2D_CUR_ROOM_ID) || FP2D_ROOMS[0];
+    if (!cur) return;
+    const selCity = document.getElementById('fp2d_city');
+    const cities = Array.from(new Set(FP2D_ROOMS.map(r => r.city))).sort();
+    selCity.innerHTML = cities.map(c => `<option value="${c}" ${c === cur.city ? 'selected' : ''}>${c}</option>`).join('');
+    fp2dFillLocations(cur.city, cur.location, cur.id);
+}
+
+function fp2dFillLocations(city, preLoc, preRoomId) {
+    const selLoc = document.getElementById('fp2d_location');
+    const locs = Array.from(new Set(FP2D_ROOMS.filter(r => r.city === city).map(r => r.location))).sort();
+    const chosenLoc = (preLoc && locs.includes(preLoc)) ? preLoc : (locs[0] || '');
+    selLoc.innerHTML = locs.map(l => `<option value="${l}" ${l === chosenLoc ? 'selected' : ''}>${l}</option>`).join('');
+    fp2dFillRooms(city, chosenLoc, preRoomId);
+}
+
+function fp2dFillRooms(city, loc, preRoomId) {
+    const selRoom = document.getElementById('fp2d_room');
+    const rooms = FP2D_ROOMS.filter(r => r.city === city && r.location === loc);
+    selRoom.innerHTML = rooms.map(r => `<option value="${r.id}" ${Number(r.id) === Number(preRoomId) ? 'selected' : ''}>${r.name}</option>`).join('');
+}
+
+function fp2dOnCityChange() {
+    const city = document.getElementById('fp2d_city').value;
+    fp2dFillLocations(city, null, null);
+    fp2dOnRoomChange();
+}
+
+function fp2dOnLocationChange() {
+    const city = document.getElementById('fp2d_city').value;
+    const loc = document.getElementById('fp2d_location').value;
+    fp2dFillRooms(city, loc, null);
+    fp2dOnRoomChange();
+}
+
+function fp2dOnRoomChange() {
+    const rid = document.getElementById('fp2d_room').value;
+    if (rid && Number(rid) !== FP2D_CUR_ROOM_ID) {
+        const cli = FP2D_CLIENT ? '&cliente=' + encodeURIComponent(FP2D_CLIENT) : '';
+        window.location.href = 'floor_plan.php?room_id=' + encodeURIComponent(rid) + cli;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', fp2dInitFilters);
+
+function toggleFpDrawer(side) {
+    const el = document.getElementById(side === 'left' ? 'fp-drawer-left' : 'fp-drawer-right');
+    const btn = document.getElementById(side === 'left' ? 'btn-toggle-fp-left' : 'btn-toggle-fp-right');
+    if (!el) return;
+    const collapsed = el.classList.toggle('is-collapsed');
+    if (btn) {
+        if (side === 'left') {
+            btn.innerHTML = collapsed ? '<i class="fas fa-layer-group mr-1"></i> Capas (Mostrar)' : '<i class="fas fa-layer-group mr-1"></i> Capas (Ocultar)';
+        } else {
+            btn.innerHTML = collapsed ? '<i class="fas fa-toolbox mr-1"></i> Equipamiento (Mostrar)' : '<i class="fas fa-toolbox mr-1"></i> Equipamiento (Ocultar)';
+        }
+    }
+}
+</script>
+<?php
 ?>
 
 <style>
@@ -299,11 +410,82 @@ require_once __DIR__ . '/../partials/header.php';
         </div>
     </div>
 
-    <div class="row">
-        <!-- Sidebar Panels -->
-        <div class="col-md-3">
+    <!-- BARRA DE FILTROS 2D DEBAJO DEL TÍTULO: CIUDAD -> LOCALIDAD -> SALA / CUARTO -->
+    <div class="card border shadow-xs mb-3 p-3" id="fp2d_filter_bar" style="border-radius: 12px;">
+        <div class="row align-items-end" style="row-gap: 8px;">
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-city text-primary mr-1"></i>1. Ciudad</label>
+                <select id="fp2d_city" class="form-control form-control-sm" onchange="fp2dOnCityChange()"></select>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Localidad / Sede</label>
+                <select id="fp2d_location" class="form-control form-control-sm" onchange="fp2dOnLocationChange()"></select>
+            </div>
+            <div class="col-md-5 col-sm-12">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-door-open text-info mr-1"></i>3. Sala / Cuarto 2D</label>
+                <select id="fp2d_room" class="form-control form-control-sm" onchange="fp2dOnRoomChange()"></select>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .fp-drawer-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .fp-workspace {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            width: 100%;
+        }
+        .fp-drawer {
+            width: 270px;
+            flex-shrink: 0;
+            transition: all 0.25s ease;
+            max-height: calc(100vh - 165px);
+            overflow-y: auto;
+        }
+        #fp-drawer-right {
+            width: 350px;
+        }
+        .fp-drawer.is-collapsed {
+            width: 0 !important;
+            min-width: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .fp-center-grid {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: auto;
+            max-height: calc(100vh - 165px);
+        }
+    </style>
+
+    <div class="fp-drawer-toolbar">
+        <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" id="btn-toggle-fp-left" onclick="toggleFpDrawer('left')">
+            <i class="fas fa-layer-group mr-1"></i> Capas (Ocultar)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" id="btn-toggle-fp-right" onclick="toggleFpDrawer('right')">
+            <i class="fas fa-toolbox mr-1"></i> Equipamiento (Ocultar)
+        </button>
+    </div>
+
+    <div class="fp-workspace">
+        <!-- Panel Izquierdo Retraíble: Capas + Instrucciones -->
+        <aside class="fp-drawer" id="fp-drawer-left">
             <div class="sidebar-panel">
-                <h5><i class="fas fa-layer-group text-primary mr-2"></i> Capas (Layers)</h5>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0"><i class="fas fa-layer-group text-primary mr-2"></i> Capas (Layers)</h5>
+                    <button type="button" class="btn btn-xs btn-outline-secondary" onclick="toggleFpDrawer('left')" title="Retraer Capas"><i class="fas fa-chevron-left"></i></button>
+                </div>
                 <div id="layers-list">
                     <?php foreach($layers as $l): ?>
                     <div class="layer-item">
@@ -316,9 +498,25 @@ require_once __DIR__ . '/../partials/header.php';
                     <?php endforeach; ?>
                 </div>
             </div>
-            
+
             <div class="sidebar-panel">
-                <h5><i class="fas fa-toolbox text-warning mr-2"></i> Equipamiento</h5>
+                <h5><i class="fas fa-info-circle text-info mr-2"></i> Instrucciones</h5>
+                <ul class="small text-muted pl-3 mb-0">
+                    <li>Arrastra elementos para moverlos.</li>
+                    <li><b>Click Derecho</b> para girar (90°).</li>
+                    <li><b>Doble Click</b> en Rack: Ver interior.</li>
+                    <li><b>Doble Click</b> en Ítem: Configurar dimensiones y capa.</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Panel Derecho Retraíble (reubicado visualmente a la derecha con order:3): Equipamiento -->
+        <aside class="fp-drawer" id="fp-drawer-right" style="order: 3;">
+            <div class="sidebar-panel">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0"><i class="fas fa-toolbox text-warning mr-2"></i> Equipamiento</h5>
+                    <button type="button" class="btn btn-xs btn-outline-secondary" onclick="toggleFpDrawer('right')" title="Retraer Equipamiento"><i class="fas fa-chevron-right"></i></button>
+                </div>
                 <p class="small text-muted mb-2">Arrastra objetos al plano.</p>
                 <div class="palette">
                     <!-- Rack -->
@@ -491,20 +689,10 @@ require_once __DIR__ . '/../partials/header.php';
                     </div>
                 </div>
             </div>
+        </aside>
 
-            <div class="sidebar-panel">
-                <h5><i class="fas fa-info-circle text-info mr-2"></i> Instrucciones</h5>
-                <ul class="small text-muted pl-3 mb-0">
-                    <li>Arrastra elementos para moverlos.</li>
-                    <li><b>Click Derecho</b> para girar (90°).</li>
-                    <li><b>Doble Click</b> en Rack: Ver interior.</li>
-                    <li><b>Doble Click</b> en Ítem: Configurar dimensiones y capa.</li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- Main Grid Area -->
-        <div class="col-md-9" style="overflow: auto; max-height: calc(100vh - 150px);" id="floor-container">
+        <!-- Main Grid Area (Centro con order:2) -->
+        <div class="fp-center-grid" style="order: 2;" id="floor-container">
             <div class="floor-wrapper" id="floor-wrapper">
                 <table class="floor-table" id="floor-table">
                     <thead>

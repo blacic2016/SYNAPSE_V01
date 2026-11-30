@@ -100,6 +100,8 @@ $current_sheet = $_GET['name'] ?? '';
           $is_vilaseca_visio = ($cur === 'visio.php' && isset($_GET['cliente']) && strtoupper($_GET['cliente']) === 'VILASECA');
           $is_vilaseca_analisis = ($cur === 'analisis_conexiones.php');
           $is_vilaseca_root = (strpos($_SERVER['SCRIPT_NAME'], '/clientes/vilaseca/') !== false);
+          $is_vilaseca_cmdb = ($cur === 'ci_list.php' && isset($_GET['cliente']) && strtoupper($_GET['cliente']) === 'VILASECA');
+          $is_vilaseca_informe_sonda = ($cur === 'informesonda.php' && isset($_GET['cliente']) && strtoupper($_GET['cliente']) === 'VILASECA');
           
           // Datacenter Vilaseca state detection
           $is_in_datacenter = (strpos($_SERVER['SCRIPT_NAME'], '/datacenter/') !== false);
@@ -111,7 +113,7 @@ $current_sheet = $_GET['name'] ?? '';
           $is_vilaseca_3dviewer = (in_array($cur, ['viewer_3d.php', 'floor_plan_3d.php']) && $is_vilaseca_dc);
           $is_vilaseca_dc_analisis = ($cur === 'analisis.php' && $is_vilaseca_dc);
 
-          $is_vilaseca_menu_open = ($is_vilaseca_root || $is_vilaseca_portmapping || $is_vilaseca_visio || $is_vilaseca_analisis || $is_vilaseca_dc);
+          $is_vilaseca_menu_open = ($is_vilaseca_root || $is_vilaseca_portmapping || $is_vilaseca_visio || $is_vilaseca_analisis || $is_vilaseca_dc || $is_vilaseca_cmdb || $is_vilaseca_informe_sonda);
         ?>
         <li class="nav-item <?php echo $is_vilaseca_menu_open ? 'menu-is-opening menu-open' : ''; ?>">
           <a href="#" class="nav-link <?php echo $is_vilaseca_menu_open ? 'active' : ''; ?>">
@@ -130,7 +132,15 @@ $current_sheet = $_GET['name'] ?? '';
               </a>
             </li>
 
-            <!-- 2. Datacenter dentro de Vilaseca -->
+            <!-- 2. CMDB (Inventario CIs Vilaseca) -->
+            <li class="nav-item">
+              <a href="<?php echo PUBLIC_URL_PREFIX; ?>/ci_list.php?cliente=VILASECA" class="nav-link <?php echo $is_vilaseca_cmdb ? 'active' : ''; ?>">
+                <i class="fas fa-cubes nav-icon" style="color: #38bdf8; font-size: 0.88rem;"></i>
+                <p>CMDB (Inventario CIs)</p>
+              </a>
+            </li>
+
+            <!-- 3. Datacenter dentro de Vilaseca -->
             <li class="nav-item <?php echo $is_vilaseca_dc ? 'menu-is-opening menu-open' : ''; ?>">
               <a href="#" class="nav-link <?php echo $is_vilaseca_dc ? 'active' : ''; ?>" style="font-weight: 600;">
                 <i class="fas fa-server nav-icon" style="color: #00B8D4;"></i>
@@ -167,7 +177,7 @@ $current_sheet = $_GET['name'] ?? '';
               </ul>
             </li>
 
-            <!-- 3. Portmapping -->
+            <!-- 4. Portmapping -->
             <li class="nav-item <?php echo $is_vilaseca_portmapping ? 'menu-is-opening menu-open' : ''; ?>">
               <a href="#" class="nav-link <?php echo $is_vilaseca_portmapping ? 'active' : ''; ?>" style="font-weight: 600;">
                 <i class="fas fa-network-wired nav-icon" style="color: #00B8D4;"></i>
@@ -204,7 +214,15 @@ $current_sheet = $_GET['name'] ?? '';
               </ul>
             </li>
 
-            <!-- 4. Diagramas de Red (Modelos Visio) -->
+            <!-- 5. Informe Técnico Ejecutivo Sonda -->
+            <li class="nav-item">
+              <a href="<?php echo PUBLIC_URL_PREFIX; ?>/informesonda.php?cliente=VILASECA" class="nav-link <?php echo $is_vilaseca_informe_sonda ? 'active' : ''; ?>">
+                <i class="fas fa-file-invoice nav-icon" style="color: #65a30d; font-size: 0.88rem;"></i>
+                <p>Informe Técnico Sonda</p>
+              </a>
+            </li>
+
+            <!-- 6. Diagramas de Red (Modelos Visio) -->
             <li class="nav-item">
               <a href="<?php echo PUBLIC_URL_PREFIX; ?>/visio.php?cliente=VILASECA" class="nav-link <?php echo $is_vilaseca_visio ? 'active' : ''; ?>">
                 <i class="fas fa-sitemap nav-icon" style="color: #c0da20; font-size: 0.85rem;"></i>
@@ -212,7 +230,7 @@ $current_sheet = $_GET['name'] ?? '';
               </a>
             </li>
 
-            <!-- 5. Topología de Conexiones -->
+            <!-- 7. Topología de Conexiones -->
             <li class="nav-item">
               <a href="<?php echo PUBLIC_URL_PREFIX; ?>/analisis_conexiones.php?cliente=VILASECA" class="nav-link <?php echo $is_vilaseca_analisis ? 'active' : ''; ?>">
                 <i class="fas fa-project-diagram nav-icon" style="color: #ff5c05; font-size: 0.85rem;"></i>

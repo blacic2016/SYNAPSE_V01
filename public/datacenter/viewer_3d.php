@@ -25,6 +25,9 @@ if (empty($client_filter) && !has_role('SUPER_ADMIN') && has_module_access('vila
     $client_filter = 'VILASECA';
 }
 
+$is_embed = (isset($_GET['embed']) && ($_GET['embed'] === '1' || $_GET['embed'] === 'true'));
+$is_white_bg = (isset($_GET['white_bg']) && ($_GET['white_bg'] === '1' || $_GET['white_bg'] === 'true'));
+
 // 2. Obtener lista de todos los cuartos disponibles
 $roomsSql = "
     SELECT r.*, 
@@ -880,7 +883,49 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
             color: #f1f5f9;
             font-family: 'JetBrains Mono', monospace;
         }
+
+        <?php if ($is_embed): ?>
+        /* MODO EMBED (PARA REPORTES TÉCNICOS / IFRAMES) */
+        .dc-topbar, 
+        .dc-left-panel, 
+        .dc-right-panel, 
+        #toggle-right-btn, 
+        #toggle-left-btn, 
+        .dc-statusbar,
+        .dc-controls-bottom,
+        #rack-detail-modal,
+        #device-detail-modal {
+            display: none !important;
+        }
+        body, html, #canvas-container {
+            width: 100% !important;
+            height: 100% !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: <?php echo $is_white_bg ? '#ffffff' : '#0B1120'; ?> !important;
+        }
+        #canvas-container canvas {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        <?php endif; ?>
+
+        <?php if (!empty($_GET['spatial'])): ?>
+        /* MODO SPATIAL EMBEDDED: ocultar marca y enlaces de salida duplicados, conservar 100% controles, filtros y paneles 3D */
+        .dc-brand,
+        .dc-topbar a[href*="racks.php"],
+        .dc-topbar a[href*="rooms.php"],
+        .dc-topbar a[href*="floor_plan.php"],
+        .dc-topbar a[href*="dashboard.php"] {
+            display: none !important;
+        }
+        <?php endif; ?>
     </style>
+    <?php if (!empty($_GET['spatial'])): ?>
+    <base target="_top">
+    <?php endif; ?>
 </head>
 <body>
 
@@ -900,16 +945,22 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
                 </div>
             </a>
 
-            <div class="dc-breadcrumb d-none d-md-flex">
-                <span class="text-muted"><i class="fas fa-map mr-1"></i> Floor Map</span>
-                <span class="text-muted">/</span>
-                <label class="mb-0 text-muted mr-1" for="room-selector">Site:</label>
-                <select id="room-selector" class="dc-site-select" onchange="changeRoom(this.value)">
-                    <?php foreach ($all_rooms as $rm): ?>
-                        <option value="<?php echo $rm['id']; ?>" <?php echo $rm['id'] == $room_id ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($rm['name']); ?> (<?php echo $rm['racks_count']; ?> Racks - <?php echo $rm['devices_count']; ?> Equipos)
-                        </option>
-                    <?php endforeach; ?>
+            <div class="dc-breadcrumb d-none d-md-flex align-items-center" style="gap: 5px;">
+                <span class="text-muted small mr-1"><i class="fas fa-filter text-info mr-1"></i>Salas 3D:</span>
+                
+                <!-- 1. CIUDAD -->
+                <select id="v3d-filter-city" class="dc-site-select" title="1. Filtrar por Ciudad" style="max-width: 150px;">
+                    <option value="">Cargando...</option>
+                </select>
+
+                <!-- 2. SEDE / UBICACIÓN -->
+                <select id="v3d-filter-location" class="dc-site-select" title="2. Filtrar por Sede / Ubicación" style="max-width: 170px;">
+                    <option value="">Cargando...</option>
+                </select>
+
+                <!-- 3. CUARTO / SALA -->
+                <select id="v3d-filter-room" class="dc-site-select" title="3. Seleccionar Sala Datacenter" style="max-width: 260px;">
+                    <option value="">Cargando...</option>
                 </select>
             </div>
         </div>
@@ -1190,6 +1241,8 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
 
     <script>
         // CONFIGURATION DATA PASSED FROM PHP
+        const isEmbedMode = <?php echo $is_embed ? 'true' : 'false'; ?>;
+        const isWhiteBgMode = <?php echo $is_white_bg ? 'true' : 'false'; ?>;
         const roomConfig = {
             id: <?php echo $room_id; ?>,
             name: <?php echo json_encode($selected_room['name'] ?? 'Datacenter'); ?>,
@@ -1206,6 +1259,19 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
         const devicesByRack = <?php echo json_encode($devices_by_rack); ?>;
         const rackStats = <?php echo json_encode($rack_stats); ?>;
         const clientFilter = <?php echo json_encode($client_filter); ?>;
+        const ALL_V3D_ROOMS = <?php echo json_encode(array_map(function($rm) {
+            return [
+                'id' => (int)$rm['id'],
+                'name' => trim($rm['name'] ?: ''),
+                'city' => trim($rm['city'] ?: 'No asignada'),
+                'location' => trim($rm['location'] ?: $rm['location_detail'] ?: 'General'),
+                'racks_count' => (int)($rm['racks_count'] ?? 0),
+                'devices_count' => (int)($rm['devices_count'] ?? 0)
+            ];
+        }, $all_rooms), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        const currentV3dRoomId = <?php echo $room_id; ?>;
+        const currentV3dCity = <?php echo json_encode(trim($selected_room['city'] ?: 'No asignada')); ?>;
+        const currentV3dLoc = <?php echo json_encode(trim($selected_room['location'] ?: $selected_room['location_detail'] ?: 'General')); ?>;
 
         let selectedRackId = <?php echo $initial_rack_id ?: 0; ?>;
         let currentElevationOrientation = 'front';
@@ -1580,6 +1646,7 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
         // INITIALIZE APPLICATION
         $(document).ready(function() {
             try {
+                initV3dCascadedFilters();
                 initThreeScene();
                 buildDatacenterFloor();
                 layoutDatacenterRacks();
@@ -1590,6 +1657,9 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
                     renderCabinetElevation(selectedRackId);
                     highlightRackIn3D(selectedRackId, false);
                 }
+
+                // Posicionar cámara al frente del rack en 3D
+                setInitialCameraInstant();
 
                 // Delegar clic en los equipos de la elevación infográfica para abrir detalle y enfocar en 3D
                 $(document).on('click', '#elevation-body .appliance-face', function(e) {
@@ -1602,6 +1672,46 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
                 });
 
                 animate();
+
+                // AUTO-CAPTURE Y SNAPSHOT EN MODO EMBED
+                if (isEmbedMode) {
+                    const sendSnapshotToParent = () => {
+                        try {
+                            renderer.render(scene, camera);
+                            const snapshotUrl = renderer.domElement.toDataURL('image/png');
+                            if (snapshotUrl && snapshotUrl.length > 100) {
+                                // 1. Notificar inmediatamente al parent (informesonda.php)
+                                if (window.parent && window.parent !== window) {
+                                    window.parent.postMessage({
+                                        type: 'SYNAPSE_3D_SNAPSHOT',
+                                        roomId: roomConfig.id,
+                                        imageB64: snapshotUrl
+                                    }, '*');
+                                }
+                                // 2. Persistir en servidor vía API
+                                $.post('api.php', {
+                                    action: 'save_room_snapshot',
+                                    room_id: roomConfig.id,
+                                    image_b64: snapshotUrl
+                                }, function(res) {
+                                    console.log("Snapshot 3D de sala guardado exitosamente:", res);
+                                });
+                            }
+                        } catch(e) {
+                            console.error("Error capturando snapshot 3D:", e);
+                        }
+                    };
+
+                    setTimeout(sendSnapshotToParent, 800);
+                    setTimeout(sendSnapshotToParent, 2200);
+
+                    // Escuchar peticiones de captura del padre (antes de imprimir)
+                    window.addEventListener('message', function(ev) {
+                        if (ev.data && ev.data.type === 'REQUEST_SNAPSHOT') {
+                            sendSnapshotToParent();
+                        }
+                    });
+                }
             } catch(e) {
                 console.error("Error inicializando 3DViewer:", e);
             }
@@ -1611,8 +1721,12 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
         function initThreeScene() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x090d16);
-            scene.fog = new THREE.FogExp2(0x090d16, 0.015);
+            if (isWhiteBgMode) {
+                scene.background = new THREE.Color(0xffffff);
+            } else {
+                scene.background = new THREE.Color(0x090d16);
+                scene.fog = new THREE.FogExp2(0x090d16, 0.015);
+            }
 
             // Camera
             camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -1699,12 +1813,43 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
         }
 
         function setInitialCameraInstant() {
-            const centerX = roomConfig.widthM / 2;
-            const centerZ = roomConfig.depthM / 2;
-            camera.position.set(centerX + 6.0, 7.5, centerZ + 7.5);
-            if (controls) {
-                controls.target.set(centerX, 1.2, centerZ);
-                controls.update();
+            // Si hay un rack seleccionado o disponible, enfocar la cámara directamente al frente del rack en 3D
+            const primaryRackId = selectedRackId || (racksData.length > 0 ? parseInt(racksData[0].id) : 0);
+            const rackGroup = primaryRackId ? rackMeshMap[primaryRackId] : null;
+            const rack = primaryRackId ? racksData.find(r => parseInt(r.id) === primaryRackId) : null;
+
+            if (rackGroup && rack) {
+                const totalU = parseInt(rack.total_u) || 42;
+                const isMini = totalU <= 24;
+                const h = isMini ? Math.max(0.48, (totalU * 0.0445) + 0.10) : Math.max(1.85, (totalU * 0.0445) + 0.16);
+
+                const targetLook = new THREE.Vector3(
+                    rackGroup.position.x,
+                    rackGroup.position.y + (h * 0.52),
+                    rackGroup.position.z
+                );
+
+                // Vector perpendicular frontal al rack (+Z local con leve elevación para apreciar 3D)
+                const frontDir = new THREE.Vector3(0.18, 0.22, 1.0).normalize();
+                frontDir.applyEuler(rackGroup.rotation);
+
+                const camDist = isMini ? 1.80 : 2.50;
+                const targetCam = targetLook.clone().add(frontDir.multiplyScalar(camDist));
+                targetCam.y = Math.max(targetCam.y, rackGroup.position.y + (h * 0.60));
+
+                camera.position.copy(targetCam);
+                if (controls) {
+                    controls.target.copy(targetLook);
+                    controls.update();
+                }
+            } else {
+                const centerX = roomConfig.widthM / 2;
+                const centerZ = roomConfig.depthM / 2;
+                camera.position.set(centerX + 6.0, 7.5, centerZ + 7.5);
+                if (controls) {
+                    controls.target.set(centerX, 1.2, centerZ);
+                    controls.update();
+                }
             }
         }
 
@@ -2750,6 +2895,106 @@ if ($initial_rack_id <= 0 && !empty($racks)) {
                 const text = $(this).text().toLowerCase();
                 $(this).toggle(text.includes(q));
             });
+        }
+
+        // FILTROS ANIDADOS EN CASCADA PARA SALAS 3D (CIUDAD -> SEDE -> SALA)
+        function initV3dCascadedFilters() {
+            const citiesMap = new Map();
+            ALL_V3D_ROOMS.forEach(r => {
+                const c = (r.city || '').trim();
+                if (c) {
+                    const key = c.toUpperCase();
+                    if (!citiesMap.has(key)) citiesMap.set(key, c);
+                }
+            });
+
+            const citySelect = $('#v3d-filter-city');
+            citySelect.empty();
+            Array.from(citiesMap.values()).sort((a,b) => a.localeCompare(b)).forEach(c => {
+                citySelect.append($('<option>').val(c).text(c));
+            });
+
+            // Seleccionar la ciudad actual del cuarto desplegado
+            const matchedCity = Array.from(citiesMap.keys()).find(k => k === currentV3dCity.toUpperCase());
+            if (matchedCity) {
+                citySelect.val(citiesMap.get(matchedCity));
+            }
+
+            updateV3dLocationDropdown(citySelect.val(), true);
+
+            // Eventos change
+            $('#v3d-filter-city').on('change', function() {
+                updateV3dLocationDropdown($(this).val(), false);
+            });
+
+            $('#v3d-filter-location').on('change', function() {
+                updateV3dRoomDropdown($('#v3d-filter-city').val(), $(this).val(), false);
+            });
+
+            $('#v3d-filter-room').on('change', function() {
+                const newRoomId = $(this).val();
+                if (newRoomId && parseInt(newRoomId) !== currentV3dRoomId) {
+                    changeRoom(newRoomId);
+                }
+            });
+        }
+
+        function updateV3dLocationDropdown(city, isInitial) {
+            const locMap = new Map();
+            const cityUpper = (city || '').trim().toUpperCase();
+            ALL_V3D_ROOMS.forEach(r => {
+                if (r.city && r.city.trim().toUpperCase() === cityUpper) {
+                    const l = (r.location || '').trim();
+                    if (l) {
+                        const key = l.toUpperCase();
+                        if (!locMap.has(key)) locMap.set(key, l);
+                    }
+                }
+            });
+
+            const locSelect = $('#v3d-filter-location');
+            locSelect.empty();
+            Array.from(locMap.values()).sort((a,b) => a.localeCompare(b)).forEach(l => {
+                locSelect.append($('<option>').val(l).text(l));
+            });
+
+            if (isInitial) {
+                const matchedLoc = Array.from(locMap.keys()).find(k => k === currentV3dLoc.toUpperCase());
+                if (matchedLoc) {
+                    locSelect.val(locMap.get(matchedLoc));
+                }
+            }
+
+            updateV3dRoomDropdown(city, locSelect.val(), isInitial);
+        }
+
+        function updateV3dRoomDropdown(city, location, isInitial) {
+            const cityUpper = (city || '').trim().toUpperCase();
+            const locUpper = (location || '').trim().toUpperCase();
+            const roomSelect = $('#v3d-filter-room');
+            roomSelect.empty();
+
+            const matchingRooms = ALL_V3D_ROOMS.filter(r => {
+                const matchCity = r.city && r.city.trim().toUpperCase() === cityUpper;
+                const matchLoc = r.location && r.location.trim().toUpperCase() === locUpper;
+                return matchCity && matchLoc;
+            }).sort((a,b) => a.name.localeCompare(b.name));
+
+            matchingRooms.forEach(rm => {
+                roomSelect.append($('<option>').val(rm.id).text(`${rm.name} (${rm.racks_count} R - ${rm.devices_count} D)`));
+            });
+
+            if (isInitial) {
+                roomSelect.val(currentV3dRoomId);
+            } else {
+                if (matchingRooms.length > 0) {
+                    const firstId = matchingRooms[0].id;
+                    roomSelect.val(firstId);
+                    if (firstId !== currentV3dRoomId) {
+                        changeRoom(firstId);
+                    }
+                }
+            }
         }
 
         function changeRoom(newRoomId) {

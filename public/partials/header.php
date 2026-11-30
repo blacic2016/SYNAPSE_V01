@@ -10,16 +10,18 @@ $page_title = $page_title ?? 'CMDB Vilaseca';
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?php echo htmlspecialchars($page_title); ?></title>
 
-  <!-- Google Font: Kumbh Sans (Sonda Brand Font) -->
+  <!-- Google Font: Kumbh Sans (Sonda Brand Font) + Plus Jakarta Sans + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Kumbh+Sans:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" integrity="sha384-DyZ88mC6Up2uqS4h/KRgHuoeGwBcD4Ng9SiP4dIRy0EXTlnuz47vAwmeGwVChigm" crossorigin="anonymous">
   <!-- Theme style -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/css/adminlte.min.css" integrity="sha384-qrt37eUXKQgF1p6OlpdB29OTyKryxbxdJHkvfVN4suujWnn6PibIvbnygcK4uJfA" crossorigin="anonymous">
   <!-- Custom CSS -->
   <link rel="stylesheet" href="<?php echo defined('PUBLIC_URL_PREFIX') ? PUBLIC_URL_PREFIX : '/public'; ?>/assets/css/app.css?v=<?php echo file_exists(__DIR__ . '/../assets/css/app.css') ? filemtime(__DIR__ . '/../assets/css/app.css') : time(); ?>">
+  <!-- SYNAPSE Spatial Command CSS (Dual-Mode) -->
+  <link rel="stylesheet" href="<?php echo defined('PUBLIC_URL_PREFIX') ? PUBLIC_URL_PREFIX : '/public'; ?>/assets/css/synapse_spatial.css?v=<?php echo file_exists(__DIR__ . '/../assets/css/synapse_spatial.css') ? filemtime(__DIR__ . '/../assets/css/synapse_spatial.css') : time(); ?>">
   <!-- SweetAlert2 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <!-- Toastr -->
@@ -111,6 +113,24 @@ $page_title = $page_title ?? 'CMDB Vilaseca';
   </style>
 </head>
 <body class="hold-transition sidebar-mini">
+<script>
+  (function() {
+    // Evitar anidamiento de iframes (frame-buster para páginas con header global)
+    if (window.self !== window.top) {
+      window.top.location.href = window.location.href;
+      return;
+    }
+    var mode = localStorage.getItem('synapse_ui_mode') || 'spatial';
+    if (mode === 'spatial') {
+      document.body.classList.add('synapse-spatial');
+      if (localStorage.getItem('synapse_spatial_theme') === 'light') {
+        document.body.classList.add('spatial-light');
+      }
+    }
+    var ws = localStorage.getItem('synapse_workspace') || 'global';
+    document.body.dataset.workspace = ws;
+  })();
+</script>
 <div class="wrapper">
 
   <!-- Navbar -->
@@ -171,6 +191,13 @@ $page_title = $page_title ?? 'CMDB Vilaseca';
           setInterval(updateNavbarDate, 3600000);
         });
       </script>
+      <!-- Dual-Mode Presentation Switcher -->
+      <li class="nav-item d-flex align-items-center">
+        <a class="synapse-mode-trigger-classic" href="#" role="button" data-synapse-toggle-mode title="Cambiar a la nueva presentación SYNAPSE Spatial">
+          <i class="fas fa-layer-group"></i>
+          <span class="d-none d-sm-inline">Vista Spatial</span>
+        </a>
+      </li>
       <!-- Dark Mode Toggle -->
       <li class="nav-item">
         <a class="nav-link" id="dark-mode-toggle" href="#" role="button">
@@ -351,6 +378,7 @@ $page_title = $page_title ?? 'CMDB Vilaseca';
   </script>
 
   <?php include __DIR__ . '/sidebar.php'; ?>
+  <?php include __DIR__ . '/spatial_nav.php'; ?>
 
   <!-- Content Wrapper. Contains page content -->
   <div class="content-wrapper">

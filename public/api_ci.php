@@ -14,7 +14,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $pdo = getPDO();
-$action = $_REQUEST['action'] ?? '';
+$action = $_REQUEST['action'] ?? $_GET['action'] ?? $_POST['action'] ?? '';
 
 // Función recursiva para calcular y propagar cat_unique en formato jerárquico posicional: CAT-XXYYZZ (2 dígitos del 01 al 99 por nivel)
 function recalculateCategoryCodes($cat_id, $pdo) {
@@ -392,6 +392,17 @@ try {
     } elseif ($action === 'get_instances') {
         $category_id = isset($_GET['category_id']) ? (int)$_GET['category_id'] : null;
         $include_descendants = isset($_GET['include_descendants']) ? (int)$_GET['include_descendants'] : 1;
+        $client_param = trim($_GET['client'] ?? $_GET['cliente'] ?? '');
+
+        $whereClauses = [];
+        $params = [];
+
+        if (!empty($client_param)) {
+            $whereClauses[] = "(UPPER(JSON_UNQUOTE(JSON_EXTRACT(i.attributes_json, '$.client'))) LIKE ? OR UPPER(i.hostname) LIKE ?)";
+            $params[] = '%' . strtoupper($client_param) . '%';
+            $params[] = '%' . strtoupper($client_param) . '%';
+        }
+
         if ($category_id) {
             if ($include_descendants) {
                 $all_cats = $pdo->query("SELECT id, parent_id FROM ci_categories")->fetchAll(PDO::FETCH_ASSOC);
@@ -407,38 +418,28 @@ try {
                 $collect_descendants($category_id);
                 $cat_ids = array_values(array_unique($cat_ids));
                 $in_placeholders = implode(',', array_fill(0, count($cat_ids), '?'));
-                $stmt = $pdo->prepare("
-                    SELECT i.*, c.name as category_name, c.icon as category_icon, u.username as creator_name, p.hostname as parent_ci_name
-                    FROM ci_instances i 
-                    JOIN ci_categories c ON i.category_id = c.id 
-                    LEFT JOIN users u ON i.created_by = u.id
-                    LEFT JOIN ci_instances p ON i.parent_ci_id = p.id
-                    WHERE i.category_id IN ($in_placeholders) 
-                    ORDER BY i.hostname ASC
-                ");
-                $stmt->execute($cat_ids);
+                $whereClauses[] = "i.category_id IN ($in_placeholders)";
+                $params = array_merge($params, $cat_ids);
             } else {
-                $stmt = $pdo->prepare("
-                    SELECT i.*, c.name as category_name, c.icon as category_icon, u.username as creator_name, p.hostname as parent_ci_name
-                    FROM ci_instances i 
-                    JOIN ci_categories c ON i.category_id = c.id 
-                    LEFT JOIN users u ON i.created_by = u.id
-                    LEFT JOIN ci_instances p ON i.parent_ci_id = p.id
-                    WHERE i.category_id = ? 
-                    ORDER BY i.hostname ASC
-                ");
-                $stmt->execute([$category_id]);
+                $whereClauses[] = "i.category_id = ?";
+                $params[] = $category_id;
             }
-        } else {
-            $stmt = $pdo->query("
-                SELECT i.*, c.name as category_name, c.icon as category_icon, u.username as creator_name, p.hostname as parent_ci_name
-                FROM ci_instances i 
-                JOIN ci_categories c ON i.category_id = c.id 
-                LEFT JOIN users u ON i.created_by = u.id
-                LEFT JOIN ci_instances p ON i.parent_ci_id = p.id
-                ORDER BY i.hostname ASC
-            ");
         }
+
+        $sql = "
+            SELECT i.*, c.name as category_name, c.icon as category_icon, u.username as creator_name, p.hostname as parent_ci_name
+            FROM ci_instances i 
+            JOIN ci_categories c ON i.category_id = c.id 
+            LEFT JOIN users u ON i.created_by = u.id
+            LEFT JOIN ci_instances p ON i.parent_ci_id = p.id
+        ";
+        if (!empty($whereClauses)) {
+            $sql .= " WHERE " . implode(' AND ', $whereClauses);
+        }
+        $sql .= " ORDER BY i.hostname ASC";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $instances = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(['success' => true, 'data' => $instances]);
         

@@ -221,7 +221,7 @@ function classifyDevice(dev) {
 /**
  * Render Cabinet Units for a given side ('front' or 'rear')
  */
-function renderCabinetUnits(rack, devices, side, railLeftSel, slotsColSel, railRightSel, pduLeftSel, pduRightSel) {
+function renderCabinetUnits(rack, devices, side, railLeftSel, slotsColSel, railRightSel, pduLeftSel, pduRightSel, customSlotHeight = null) {
     const totalU = parseInt(rack.total_u) || 19;
     const numberingDir = rack.numbering_dir || 'UP';
 
@@ -299,9 +299,11 @@ function renderCabinetUnits(rack, devices, side, railLeftSel, slotsColSel, railR
     }
 
     // Dynamic slot height (más grande y legible para apreciar detalles y ambas PDUs con claridad)
-    let slotHeight = 38;
-    if (totalU > 36) slotHeight = 30;
-    else if (totalU > 24) slotHeight = 34;
+    let slotHeight = customSlotHeight || 38;
+    if (!customSlotHeight) {
+        if (totalU > 36) slotHeight = 30;
+        else if (totalU > 24) slotHeight = 34;
+    }
 
     uOrder.forEach(u => {
         // Rail items (Los números de UR siempre en el exterior, 100% visibles y claros)

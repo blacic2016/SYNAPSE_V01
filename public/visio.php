@@ -126,13 +126,26 @@ include 'partials/header.php';
                 
                 <!-- TAB 1: SAVED DIAGRAMS CATALOG -->
                 <div class="tab-pane fade show active" id="list-tab-content" role="tabpanel" aria-labelledby="list-tab">
-                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap" style="gap: 10px;">
-                        <div class="input-group shadow-sm" style="max-width: 400px;">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text bg-transparent border-right-0"><i class="fas fa-search"></i></span>
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap: 10px;">
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 8px; flex-grow: 1;">
+                            <div class="input-group shadow-sm" style="max-width: 280px;">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-transparent border-right-0"><i class="fas fa-search"></i></span>
+                                </div>
+                                <input type="text" id="search-diagram" class="form-control border-left-0" placeholder="Buscar por título, texto...">
                             </div>
-                            <input type="text" id="search-diagram" class="form-control border-left-0" placeholder="Buscar modelos por título, descripción o CI...">
+                            
+                            <!-- Filtros rápidos por Localidad y Ciudad -->
+                            <div class="d-flex align-items-center" style="gap: 6px;">
+                                <select id="filter-city" class="form-control form-control-sm shadow-sm" style="max-width: 170px; height: 38px;" onchange="applyGeoFilter()">
+                                    <option value="">-- Ciudad: Todas --</option>
+                                </select>
+                                <select id="filter-location" class="form-control form-control-sm shadow-sm" style="max-width: 220px; height: 38px;" onchange="applyGeoFilter()">
+                                    <option value="">-- Localidad: Todas --</option>
+                                </select>
+                            </div>
                         </div>
+
                         <div class="d-flex" style="gap: 8px;">
                             <button class="btn btn-success font-weight-bold shadow-sm" onclick="createNewDiagram()">
                                 <i class="fas fa-plus mr-2"></i>Crear Diagrama Vacío
@@ -291,12 +304,15 @@ let activeOriginalFilename = '';
 let isIframeLoaded = false;
 let pendingXMLToLoad = '';
 let cisList = [];
+let geoCatalog = { locations: [], devices: [] };
+let allDiagramsData = [];
 
 // Fallback blank diagram XML in Draw.io format
 const blankDrawioXML = '<mxfile><diagram id="1" name="Página-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
 
 $(document).ready(function() {
-    // Cargar listas
+    // Cargar listas y catálogo geográfico
+    loadGeoCatalog();
     loadCIsList();
     loadDiagramsGrid();
 
@@ -363,6 +379,52 @@ function loadCIsList() {
     });
 }
 
+// Cargar catálogo geográfico (Clientes, Ciudades, Localidades, Equipos)
+function loadGeoCatalog() {
+    $.getJSON('api_visio.php', { action: 'get_geo_catalog' }, function(res) {
+        if (res.success) {
+            geoCatalog = res;
+            populateFilterSelectors();
+        }
+    });
+}
+
+function populateFilterSelectors() {
+    const cities = [...new Set(geoCatalog.locations.map(l => (l.ciudad || '').toUpperCase()))].filter(Boolean).sort();
+    const locs = [...new Set(geoCatalog.locations.map(l => l.location))].filter(Boolean).sort();
+
+    let cityOpts = '<option value="">-- Ciudad: Todas --</option>';
+    cities.forEach(c => { cityOpts += `<option value="${c}">${c}</option>`; });
+    $('#filter-city').html(cityOpts);
+
+    let locOpts = '<option value="">-- Localidad: Todas --</option>';
+    locs.forEach(l => { locOpts += `<option value="${l}">${l}</option>`; });
+    $('#filter-location').html(locOpts);
+}
+
+function applyGeoFilter() {
+    const selCity = ($('#filter-city').val() || '').toUpperCase();
+    const selLoc = ($('#filter-location').val() || '').toLowerCase();
+    const textQuery = ($('#search-diagram').val() || '').toLowerCase();
+
+    $('.diagram-card').each(function() {
+        const title = ($(this).data('title') || '').toString().toLowerCase();
+        const desc = ($(this).data('desc') || '').toString().toLowerCase();
+        const cardCity = ($(this).data('city') || '').toString().toUpperCase();
+        const cardLoc = ($(this).data('location') || '').toString().toLowerCase();
+
+        const matchCity = (!selCity || cardCity === selCity);
+        const matchLoc = (!selLoc || cardLoc === selLoc);
+        const matchText = (!textQuery || title.includes(textQuery) || desc.includes(textQuery) || cardLoc.includes(textQuery));
+
+        if (matchCity && matchLoc && matchText) {
+            $(this).show();
+        } else {
+            $(this).hide();
+        }
+    });
+}
+
 // Cargar catálogo de diagramas guardados
 function loadDiagramsGrid() {
     $('#diagrams-grid-container').html(`
@@ -374,6 +436,7 @@ function loadDiagramsGrid() {
 
     $.getJSON('api_visio.php', { action: 'list' }, function(res) {
         if (res.success) {
+            allDiagramsData = res.diagrams;
             renderDiagramsGrid(res.diagrams);
         } else {
             $('#diagrams-grid-container').html(`
@@ -404,38 +467,28 @@ function renderDiagramsGrid(diagrams) {
 
     let html = '';
     diagrams.forEach(diag => {
-        let ciBadge = '';
-        if (diag.ci_hostname) {
-            let clientBadge = diag.client_name ? `
-                <div class="mt-1 pt-1 border-top text-muted d-flex align-items-center justify-content-between" style="font-size: 0.76rem;">
-                    <span><i class="fas fa-building text-primary mr-1"></i><strong>Cliente:</strong></span>
-                    <span class="badge badge-primary px-2 py-1 font-weight-bold" style="font-size: 0.72rem; letter-spacing: 0.3px;">${diag.client_name}</span>
-                </div>
-            ` : '';
-
-            ciBadge = `
-                <div class="mt-2 p-2 rounded border small" style="background-color: rgba(23, 162, 184, 0.08); border-color: #bfe5ec !important;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="fas fa-link text-info mr-1"></i>
-                            <strong>Componente CI:</strong><br>
-                            <a href="ci_builder.php?id=${diag.ci_instance_id}" target="_blank" class="text-info font-weight-bold">
-                                [${diag.category_name}] - ${diag.ci_hostname}
-                            </a>
-                        </div>
-                        <button class="btn btn-xs btn-outline-info font-weight-bold ml-1" onclick="editDiagramMeta(${diag.id}, event)" title="Cambiar CI o Metadatos">
-                            <i class="fas fa-sync-alt"></i>
-                        </button>
+        let geoBadge = '';
+        if (diag.location || diag.city || diag.client) {
+            geoBadge = `
+                <div class="mt-2 p-2 rounded border small" style="background-color: #f0fdf4; border-color: #bbf7d0 !important;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="font-weight-bold text-success" style="font-size:0.75rem;">
+                            <i class="fas fa-map-marker-alt mr-1"></i> ${diag.location ? diag.location : 'Sin Sede'}
+                        </span>
+                        <span class="badge badge-success px-2 py-1" style="font-size:0.68rem;">${diag.city || 'GUAYAQUIL'}</span>
                     </div>
-                    ${clientBadge}
+                    <div class="d-flex justify-content-between align-items-center text-muted" style="font-size:0.73rem;">
+                        <span><i class="fas fa-building mr-1"></i>Cliente: <strong>${diag.client || 'VILASECA'}</strong></span>
+                        ${diag.device_name ? `<span class="badge badge-light border text-truncate" style="max-width:120px;" title="${diag.device_name}"><i class="fas fa-server mr-1"></i>${diag.device_name}</span>` : ''}
+                    </div>
                 </div>
             `;
         } else {
-            ciBadge = `
+            geoBadge = `
                 <div class="mt-2 p-2 rounded border small d-flex justify-content-between align-items-center bg-light">
-                    <span class="text-muted"><i class="fas fa-unlink mr-1"></i> Sin vincular a CI</span>
-                    <button class="btn btn-xs btn-outline-primary font-weight-bold" onclick="editDiagramMeta(${diag.id}, event)">
-                        <i class="fas fa-link mr-1"></i> Vincular CI
+                    <span class="text-muted"><i class="fas fa-map-marker-slash mr-1"></i> Sin vincular a Sede</span>
+                    <button class="btn btn-xs btn-outline-success font-weight-bold" onclick="editDiagramMeta(${diag.id}, event)">
+                        <i class="fas fa-link mr-1"></i> Vincular
                     </button>
                 </div>
             `;
@@ -447,11 +500,10 @@ function renderDiagramsGrid(diagrams) {
             </div>
         ` : '';
 
-        // Formatear fecha
         let updatedDate = new Date(diag.updated_at).toLocaleString();
 
         html += `
-            <div class="col-md-4 mb-4 diagram-card" data-title="${diag.title.toLowerCase()}" data-desc="${(diag.description || '').toLowerCase()}" data-ci="${(diag.ci_hostname || '').toLowerCase()}" data-client="${(diag.client_name || '').toLowerCase()}">
+            <div class="col-md-4 mb-4 diagram-card" data-title="${diag.title.toLowerCase()}" data-desc="${(diag.description || '').toLowerCase()}" data-ci="${(diag.ci_hostname || '').toLowerCase()}" data-client="${(diag.client || diag.client_name || '').toLowerCase()}" data-city="${(diag.city || '').toUpperCase()}" data-location="${(diag.location || '').toLowerCase()}">
                 <div class="card h-100 shadow-sm visio-card-item d-flex flex-column overflow-hidden" style="border-radius:10px;">
                     <div style="height:145px; background:#0f172a; border-bottom:1px solid #1e293b; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;" class="p-2">
                         <img src="api_visio.php?action=get_preview&id=${diag.id}" style="max-height:100%; max-width:100%; object-fit:contain; border-radius:4px;" class="shadow-2xs">
@@ -462,10 +514,10 @@ function renderDiagramsGrid(diagrams) {
                                 <i class="fas fa-project-diagram text-orange mr-2"></i>${diag.title}
                             </h5>
                         </div>
-                        <p class="card-text text-muted small mt-2 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 44px;">
+                        <p class="card-text text-muted small mt-2 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px;">
                             ${diag.description || 'Sin descripción.'}
                         </p>
-                        ${ciBadge}
+                        ${geoBadge}
                         <hr class="my-2">
                         <div class="text-muted small">
                             <i class="far fa-clock mr-1"></i> <strong>Modificado:</strong> ${updatedDate}
@@ -473,11 +525,11 @@ function renderDiagramsGrid(diagrams) {
                         ${origFile}
                     </div>
                     <div class="card-footer bg-transparent border-top-0 d-flex justify-content-between p-3" style="gap: 6px;">
-                        <button class="btn btn-sm btn-outline-secondary font-weight-bold" onclick="editDiagramMeta(${diag.id}, event)" title="Modificar datos / Asociar CI">
-                            <i class="fas fa-edit mr-1"></i>Editar / CI
+                        <button class="btn btn-sm btn-outline-success font-weight-bold" onclick="editDiagramMeta(${diag.id}, event)" title="Vincular a Cliente, Ciudad, Localidad o Equipo">
+                            <i class="fas fa-map-marker-alt mr-1"></i>Vincular
                         </button>
                         <button class="btn btn-sm btn-primary font-weight-bold shadow-sm px-2" onclick="loadDiagram(${diag.id})">
-                            <i class="fas fa-folder-open mr-1"></i>Abrir Diagrama
+                            <i class="fas fa-folder-open mr-1"></i>Abrir
                         </button>
                         <button class="btn btn-sm btn-outline-danger font-weight-bold px-2" onclick="deleteDiagram(${diag.id}, event)" title="Eliminar diagrama">
                             <i class="fas fa-trash-alt"></i>
@@ -490,7 +542,7 @@ function renderDiagramsGrid(diagrams) {
     $('#diagrams-grid-container').html(html);
 }
 
-// Editar metadatos y asociación a CI de un diagrama existente
+// Editar metadatos y asociación a Cliente, Ciudad, Localidad y Equipo
 function editDiagramMeta(diagramId, event) {
     if (event) event.stopPropagation();
 
@@ -501,50 +553,131 @@ function editDiagramMeta(diagramId, event) {
         }
 
         const diag = res.diagram;
-        let ciOptions = '<option value="">-- Sin Vincular --</option>';
-        cisList.forEach(ci => {
-            const selected = (diag.ci_instance_id == ci.id) ? 'selected' : '';
-            ciOptions += `<option value="${ci.id}" ${selected}>[${ci.category_name}] - ${ci.hostname} (${ci.ci_unique || 'S/UID'})</option>`;
+        const currentLoc = diag.location || '';
+        const currentCity = (diag.city || '').toUpperCase();
+        const currentClient = diag.client || 'VILASECA';
+        const currentDev = diag.device_name || '';
+
+        // Opciones de localidad desde catálogo
+        let locOptions = '<option value="">-- Sin Vincular a Sede --</option>';
+        const uniqueLocs = [...new Set(geoCatalog.locations.map(l => l.location))].sort();
+        uniqueLocs.forEach(l => {
+            const sel = (l === currentLoc) ? 'selected' : '';
+            locOptions += `<option value="${l}" ${sel}>${l}</option>`;
         });
 
+        // Opciones de ciudad desde catálogo
+        let cityOptions = '<option value="">-- Seleccionar Ciudad --</option>';
+        const uniqueCities = [...new Set(geoCatalog.locations.map(l => (l.ciudad || '').toUpperCase()))].sort();
+        uniqueCities.forEach(c => {
+            const sel = (c === currentCity) ? 'selected' : '';
+            cityOptions += `<option value="${c}" ${sel}>${c}</option>`;
+        });
+
+        // Opciones de cliente
+        let clientOptions = '<option value="VILASECA" ' + (currentClient === 'VILASECA' ? 'selected' : '') + '>VILASECA</option>';
+
+        // Opciones de equipo según localidad seleccionada
+        let devOptions = '<option value="">-- Opcional: Vincular a Equipo Específico --</option>';
+        if (currentLoc) {
+            const filteredDevs = geoCatalog.devices.filter(d => d.location === currentLoc);
+            filteredDevs.forEach(d => {
+                const sel = (d.device_name === currentDev) ? 'selected' : '';
+                devOptions += `<option value="${d.device_name}" ${sel}>${d.device_name}</option>`;
+            });
+        }
+
         Swal.fire({
-            title: '<i class="fas fa-edit text-orange mr-2"></i>Modificar Diagrama & Componente CI',
+            title: '<i class="fas fa-link text-success mr-2"></i>Vinculación de Diagrama a Sede / Equipo',
+            width: '600px',
             html: `
-                <div class="text-left font-weight-normal" style="font-size: 0.9rem;">
-                    <div class="form-group mb-3">
+                <div class="text-left font-weight-normal" style="font-size: 0.88rem;">
+                    <div class="form-group mb-2">
                         <label class="font-weight-bold">Título del Diagrama *</label>
-                        <input type="text" id="swal-edit-title" class="form-control" value="${diag.title.replace(/"/g, '&quot;')}">
+                        <input type="text" id="swal-edit-title" class="form-control form-control-sm" value="${diag.title.replace(/"/g, '&quot;')}">
                     </div>
                     <div class="form-group mb-3">
                         <label class="font-weight-bold">Descripción / Notas</label>
-                        <textarea id="swal-edit-desc" class="form-control" rows="3">${diag.description || ''}</textarea>
+                        <textarea id="swal-edit-desc" class="form-control form-control-sm" rows="2">${diag.description || ''}</textarea>
                     </div>
-                    <div class="form-group mb-0">
-                        <label class="font-weight-bold">Asociar a Componente (CI)</label>
-                        <select id="swal-edit-ci" class="form-control">
-                            ${ciOptions}
-                        </select>
-                        <small class="text-muted mt-1 d-block">Ligue este diagrama directamente a un Servidor, Switch, Rack o Componente en la CMDB.</small>
+
+                    <div class="p-3 rounded border mb-2" style="background:#f8fafc; border-left:4px solid #10b981 !important;">
+                        <span class="font-weight-bold text-success d-block mb-2"><i class="fas fa-map-marked-alt mr-1"></i> Vinculación Geográfica y Jerárquica:</span>
+                        
+                        <div class="form-group mb-2">
+                            <label class="font-weight-bold text-dark" style="font-size:0.8rem;">1. Localidad / Sede Técnica:</label>
+                            <select id="swal-edit-loc" class="form-control form-control-sm" onchange="window.handleSwalLocationChange(this.value)">
+                                ${locOptions}
+                            </select>
+                            <small class="text-muted">Al elegir la localidad se auto-completan la Ciudad y el Cliente.</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="form-group mb-2">
+                                    <label class="font-weight-bold text-dark" style="font-size:0.8rem;">2. Ciudad / Jurisdicción:</label>
+                                    <select id="swal-edit-city" class="form-control form-control-sm">
+                                        ${cityOptions}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-group mb-2">
+                                    <label class="font-weight-bold text-dark" style="font-size:0.8rem;">3. Cliente:</label>
+                                    <select id="swal-edit-client" class="form-control form-control-sm">
+                                        ${clientOptions}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-0 mt-1">
+                            <label class="font-weight-bold text-dark" style="font-size:0.8rem;">4. Equipo de Red (Opcional):</label>
+                            <select id="swal-edit-dev" class="form-control form-control-sm">
+                                ${devOptions}
+                            </select>
+                        </div>
                     </div>
                 </div>
             `,
+            didOpen: () => {
+                // Función global para actualizar en cascada al cambiar localidad en Swal
+                window.handleSwalLocationChange = function(locVal) {
+                    if (!locVal) return;
+                    const match = geoCatalog.locations.find(l => l.location === locVal);
+                    if (match) {
+                        $('#swal-edit-city').val((match.ciudad || '').toUpperCase());
+                        $('#swal-edit-client').val(match.client || 'VILASECA');
+                    }
+                    // Actualizar equipos disponibles
+                    const devs = geoCatalog.devices.filter(d => d.location === locVal);
+                    let dOpts = '<option value="">-- Opcional: Vincular a Equipo Específico --</option>';
+                    devs.forEach(d => {
+                        dOpts += `<option value="${d.device_name}">${d.device_name}</option>`;
+                    });
+                    $('#swal-edit-dev').html(dOpts);
+                };
+            },
             focusConfirm: false,
             showCancelButton: true,
-            confirmButtonText: '<i class="fas fa-save mr-1"></i> Guardar Cambios',
+            confirmButtonText: '<i class="fas fa-save mr-1"></i> Guardar Vinculación',
             cancelButtonText: 'Cancelar',
             customClass: {
-                confirmButton: 'btn btn-primary font-weight-bold px-4',
+                confirmButton: 'btn btn-success font-weight-bold px-4',
                 cancelButton: 'btn btn-secondary font-weight-bold px-3'
             },
             preConfirm: () => {
                 let t = document.getElementById('swal-edit-title').value.trim();
                 let d = document.getElementById('swal-edit-desc').value.trim();
-                let c = document.getElementById('swal-edit-ci').value;
+                let loc = document.getElementById('swal-edit-loc').value;
+                let city = document.getElementById('swal-edit-city').value;
+                let client = document.getElementById('swal-edit-client').value;
+                let dev = document.getElementById('swal-edit-dev').value;
                 if (!t) {
                     Swal.showValidationMessage('El título es obligatorio.');
                     return false;
                 }
-                return { title: t, desc: d, ci: c };
+                return { title: t, desc: d, location: loc, city: city, client: client, device_name: dev };
             }
         }).then((result) => {
             if (result.isConfirmed) {
@@ -553,7 +686,10 @@ function editDiagramMeta(diagramId, event) {
                     id: diagramId,
                     title: result.value.title,
                     description: result.value.desc,
-                    ci_instance_id: result.value.ci
+                    location: result.value.location,
+                    city: result.value.city,
+                    client: result.value.client,
+                    device_name: result.value.device_name
                 }, function(updRes) {
                     if (updRes.success) {
                         toastr.success(updRes.message);

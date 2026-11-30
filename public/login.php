@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $u = isset($_POST['username']) ? trim($_POST['username']) : '';
     $p = isset($_POST['password']) ? $_POST['password'] : '';
     if (login_user($u, $p)) {
-        // Redirigir al dashboard.php que está en la misma carpeta
-        header('Location: dashboard.php');
+        // Redirigir a Centro Vilaseca (pantalla inicial Spatial)
+        header('Location: clientes/vilaseca/index.php');
         exit();
     } else {
         $err = 'Usuario o contraseña incorrectos.';

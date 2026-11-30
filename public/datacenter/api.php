@@ -657,6 +657,70 @@ try {
         $stmtUp->execute([json_encode($updatedPhotos), $rack_id]);
         echo json_encode(['success' => true, 'message' => 'Fotografía eliminada exitosamente', 'photos' => $updatedPhotos]);
 
+    } elseif ($action === 'delete_rack') {
+        $rack_id = (int)($_POST['id'] ?? ($_POST['rack_id'] ?? 0));
+        if ($rack_id <= 0) {
+            echo json_encode(['success' => false, 'message' => 'ID de rack inválido']);
+            exit;
+        }
+
+        $pdo->beginTransaction();
+
+        $stmtPhotos = $pdo->prepare("SELECT photos_json FROM dc_racks WHERE id = ?");
+        $stmtPhotos->execute([$rack_id]);
+        $photos_json = $stmtPhotos->fetchColumn();
+        if ($photos_json) {
+            $photos = json_decode($photos_json, true) ?: [];
+            foreach ($photos as $p) {
+                $photo_url = $p['url'] ?? '';
+                if (!empty($photo_url)) {
+                    $filePath = __DIR__ . '/../../' . ltrim($photo_url, '/');
+                    if (file_exists($filePath) && strpos($filePath, 'storage/uploads/racks/') !== false) {
+                        @unlink($filePath);
+                    }
+                }
+            }
+        }
+
+        $stmtDev = $pdo->prepare("DELETE FROM dc_rack_devices WHERE rack_id = ?");
+        $stmtDev->execute([$rack_id]);
+
+        $stmtDel = $pdo->prepare("DELETE FROM dc_racks WHERE id = ?");
+        $stmtDel->execute([$rack_id]);
+
+        $pdo->commit();
+        echo json_encode(['success' => true, 'message' => 'Rack y dispositivos eliminados exitosamente']);
+        exit;
+
+    } elseif ($action === 'save_room_snapshot') {
+        $room_id = (int)($_POST['room_id'] ?? 0);
+        $image_b64 = $_POST['image_b64'] ?? '';
+        if ($room_id <= 0 || empty($image_b64)) {
+            echo json_encode(['success' => false, 'message' => 'Datos insuficientes']);
+            exit;
+        }
+
+        if (strpos($image_b64, 'base64,') !== false) {
+            $parts = explode('base64,', $image_b64);
+            $imgData = base64_decode($parts[1]);
+        } else {
+            $imgData = base64_decode($image_b64);
+        }
+
+        $saveDir = __DIR__ . '/../../storage/uploads/datacenter_3d/';
+        if (!is_dir($saveDir)) {
+            @mkdir($saveDir, 0777, true);
+        }
+        $filename = 'room_3d_' . $room_id . '.png';
+        $res = file_put_contents($saveDir . $filename, $imgData);
+
+        echo json_encode([
+            'success' => ($res !== false),
+            'url' => 'storage/uploads/datacenter_3d/' . $filename,
+            'bytes' => $res
+        ]);
+        exit;
+
     } else {
         echo json_encode(['success' => false, 'message' => 'Acción no válida']);
     }

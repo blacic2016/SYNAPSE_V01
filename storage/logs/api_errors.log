@@ -2104,3 +2104,308 @@ Stack trace:
 [14-Jul-2026 16:16:07 America/Santiago] PHP Warning:  foreach() argument must be of type array|object, null given in /var/www/html/VILASECA/CMDBPRnew/public/clientes/sonda/iin/process_grupos.php on line 190
 [14-Jul-2026 16:16:07 America/Santiago] PHP Warning:  Undefined array key "groups" in /var/www/html/VILASECA/CMDBPRnew/public/clientes/sonda/iin/process_grupos.php on line 190
 [14-Jul-2026 16:16:07 America/Santiago] PHP Warning:  foreach() argument must be of type array|object, null given in /var/www/html/VILASECA/CMDBPRnew/public/clientes/sonda/iin/process_grupos.php on line 190
+[13-Nov-2026 15:29:57 America/Santiago] PHP Warning:  Undefined array key "data" in /home/zabbix/.gemini/antigravity-ide/brain/1a97eca7-1ee1-479b-9a12-d011a1d16485/scratch/test_api_ci.php on line 12
+[13-Nov-2026 15:29:57 America/Santiago] PHP Fatal error:  Uncaught TypeError: count(): Argument #1 ($value) must be of type Countable|array, null given in /home/zabbix/.gemini/antigravity-ide/brain/1a97eca7-1ee1-479b-9a12-d011a1d16485/scratch/test_api_ci.php:12
+Stack trace:
+#0 {main}
+  thrown in /home/zabbix/.gemini/antigravity-ide/brain/1a97eca7-1ee1-479b-9a12-d011a1d16485/scratch/test_api_ci.php on line 12
+[13-Nov-2026 15:30:37 America/Santiago] PHP Warning:  Undefined array key "REQUEST_METHOD" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php on line 47
+[17-Nov-2026 18:13:58 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[17-Nov-2026 15:13:58 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[17-Nov-2026 15:13:58 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in Command line code:1
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 1
+[17-Nov-2026 18:14:07 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[17-Nov-2026 18:14:11 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[17-Nov-2026 15:43:15 America/Santiago] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'rack_name' in 'SELECT' in Command line code:6
+Stack trace:
+#0 Command line code(6): PDO->query()
+#1 {main}
+  thrown in Command line code on line 6
+[23-Nov-2026 17:03:06 America/Santiago] PHP Warning:  Cannot modify header information - headers already sent by (output started at Command line code:11) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/api.php on line 10
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "REQUEST_METHOD" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 32
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:09:26 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 859
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "REQUEST_METHOD" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 32
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:11:00 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "REQUEST_METHOD" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 32
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:17 America/Santiago] PHP Warning:  Undefined array key "city" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 854
+[23-Nov-2026 17:35:59 America/Santiago] PHP Warning:  Undefined array key "REQUEST_METHOD" in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/racks.php on line 32
+[25-Nov-2026 19:35:34 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 16:35:34 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 16:35:34 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in Command line code:6
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 6
+[26-Nov-2026 00:05:49 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 21:05:49 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 21:05:49 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in Command line code:1
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 1
+[26-Nov-2026 00:05:56 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[26-Nov-2026 00:07:15 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 21:07:15 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 21:07:15 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in Command line code:5
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 5
+[26-Nov-2026 00:07:18 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[26-Nov-2026 00:46:09 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 21:46:09 America/Santiago] PHP Warning:  session_start(): open(/var/lib/php/sessions/sess_f54206c4c96451f4466fbb6d548d60b1, O_RDWR) failed: Read-only file system (30) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 21:46:09 America/Santiago] PHP Warning:  session_start(): Failed to read session data: files (path: /var/lib/php/sessions) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 21:46:09 America/Santiago] PHP Warning:  session_start(): open(/var/lib/php/sessions/sess_1dd3a8b7fb9ab4056570aeb303962a4d, O_RDWR) failed: Read-only file system (30) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/viewer_3d.php on line 13
+[25-Nov-2026 21:46:09 America/Santiago] PHP Warning:  session_start(): Failed to read session data: files (path: /var/lib/php/sessions) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/viewer_3d.php on line 13
+[25-Nov-2026 21:46:36 America/Santiago] PHP Warning:  session_start(): Session cannot be started after headers have already been sent in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 21:46:36 America/Santiago] PHP Warning:  session_start(): Session cannot be started after headers have already been sent in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/datacenter/viewer_3d.php on line 13
+[26-Nov-2026 01:32:07 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 22:32:07 America/Santiago] PHP Warning:  session_start(): open(/var/lib/php/sessions/sess_01bf2fc745e33cbeb3dbe7dfca8e864e, O_RDWR) failed: Read-only file system (30) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 22:32:07 America/Santiago] PHP Warning:  session_start(): Failed to read session data: files (path: /var/lib/php/sessions) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 22:32:07 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 22:32:07 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php:223
+Stack trace:
+#0 Command line code(11): include()
+#1 {main}
+  thrown in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php on line 223
+[26-Nov-2026 01:56:12 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 22:56:12 America/Santiago] PHP Warning:  session_start(): open(/var/lib/php/sessions/sess_1f0da2fb1a03fc7ea509319ffe222e85, O_RDWR) failed: Read-only file system (30) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 22:56:12 America/Santiago] PHP Warning:  session_start(): Failed to read session data: files (path: /var/lib/php/sessions) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/src/auth.php on line 12
+[25-Nov-2026 22:56:12 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 22:56:12 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php:223
+Stack trace:
+#0 Command line code(11): include()
+#1 {main}
+  thrown in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php on line 223
+[26-Nov-2026 02:00:12 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 23:00:12 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[25-Nov-2026 23:00:12 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function prepare() on null in Command line code:9
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 9
+[25-Nov-2026 23:26:00 America/Santiago] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'CMDBVilaseca2.surveys' doesn't exist in Command line code:6
+Stack trace:
+#0 Command line code(6): PDOStatement->execute()
+#1 {main}
+  thrown in Command line code on line 6
+[25-Nov-2026 23:49:06 America/Santiago] PHP Fatal error:  Cannot redeclare function val_or_na() (previously declared in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php:28) in /var/www/html/PROYECTOSONDA/PREPODUCCION/SYNAPSE/public/informesonda.php on line 28
+[25-Nov-2026 23:51:26 America/Santiago] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'client_id' in 'SELECT' in Command line code:11
+Stack trace:
+#0 Command line code(11): PDO->query()
+#1 {main}
+  thrown in Command line code on line 11
+[28-Nov-2026 21:26:06 UTC] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[28-Nov-2026 18:26:06 America/Santiago] DB (with DB) Connection Error: SQLSTATE[HY000] [2002] No such file or directory
+[28-Nov-2026 18:26:06 America/Santiago] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in Command line code:5
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 5

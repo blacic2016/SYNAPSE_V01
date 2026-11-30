@@ -1656,9 +1656,9 @@
     color: #38bdf8;
 }
 
-/* Print Styles */
+/* Print Styles: Solo aplicar cuando exista la tarjeta modal de racks.php */
 @media print {
-    body * {
+    body:has(#rack-infographic-card) * {
         visibility: hidden;
     }
     #rack-infographic-card,

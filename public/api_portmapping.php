@@ -617,7 +617,17 @@ switch ($action) {
     case 'save_manual_survey':
         $id = $_POST['id'] ?? null;
         $client = $_POST['client'] ?? '';
+        $ciudad = trim($_POST['city'] ?? ($_POST['ciudad'] ?? ''));
         $location = $_POST['location'] ?? '';
+        if (empty($ciudad) && !empty($location)) {
+            $u = mb_strtoupper($location, 'UTF-8');
+            if (strpos($u, 'QUITO') !== false || strpos($u, 'AMAGUA') !== false) $ciudad = 'Quito';
+            elseif (strpos($u, 'MANTA') !== false) $ciudad = 'Manta';
+            elseif (strpos($u, 'BABAHOYO') !== false) $ciudad = 'Babahoyo';
+            elseif (strpos($u, 'DAULE') !== false) $ciudad = 'Daule';
+            elseif (strpos($u, 'SABANILLA') !== false || strpos($u, 'PEDRO CARBO') !== false) $ciudad = 'Pedro Carbo';
+            else $ciudad = 'Guayaquil';
+        }
         $area = $_POST['area'] ?? '';
         $device_name = $_POST['device_name'] ?? '';
         $device_label = $_POST['device_label'] ?? '';
@@ -832,12 +842,12 @@ switch ($action) {
             $pdo->beginTransaction();
 
             if ($id) {
-                $stmt = $pdo->prepare("UPDATE manual_portmap_surveys SET client = ?, location = ?, area = ?, device_name = ?, device_label = ?, device_type = ?, vendor = ?, model = ?, serial = ?, ports_count = ?, rack = ?, ur_rack = ?, ip_address = ?, snmp_community = ?, creation_date = ?, description = ?, ports_data_json = ?, images_json = ?, config_files_json = ?, diagram_json = ? WHERE id = ?");
-                $stmt->execute([$client, $location, $area, $device_name, $device_label, $device_type, $vendor, $model, $serial, $ports_count, $rack, $ur_rack, $ip_address, $snmp_community, $creation_date, $description, $ports_data_json, $final_images_json, $config_files_json, $diagram_json, $id]);
+                $stmt = $pdo->prepare("UPDATE manual_portmap_surveys SET client = ?, ciudad = ?, location = ?, area = ?, device_name = ?, device_label = ?, device_type = ?, vendor = ?, model = ?, serial = ?, ports_count = ?, rack = ?, ur_rack = ?, ip_address = ?, snmp_community = ?, creation_date = ?, description = ?, ports_data_json = ?, images_json = ?, config_files_json = ?, diagram_json = ? WHERE id = ?");
+                $stmt->execute([$client, $ciudad, $location, $area, $device_name, $device_label, $device_type, $vendor, $model, $serial, $ports_count, $rack, $ur_rack, $ip_address, $snmp_community, $creation_date, $description, $ports_data_json, $final_images_json, $config_files_json, $diagram_json, $id]);
                 $survey_db_id = $id;
             } else {
-                $stmt = $pdo->prepare("INSERT INTO manual_portmap_surveys (client, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, snmp_community, creation_date, description, ports_data_json, images_json, config_files_json, diagram_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$client, $location, $area, $device_name, $device_label, $device_type, $vendor, $model, $serial, $ports_count, $rack, $ur_rack, $ip_address, $snmp_community, $creation_date, $description, $ports_data_json, $final_images_json, $config_files_json, $diagram_json]);
+                $stmt = $pdo->prepare("INSERT INTO manual_portmap_surveys (client, ciudad, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, snmp_community, creation_date, description, ports_data_json, images_json, config_files_json, diagram_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$client, $ciudad, $location, $area, $device_name, $device_label, $device_type, $vendor, $model, $serial, $ports_count, $rack, $ur_rack, $ip_address, $snmp_community, $creation_date, $description, $ports_data_json, $final_images_json, $config_files_json, $diagram_json]);
                 $survey_db_id = $pdo->lastInsertId();
             }
 
@@ -846,18 +856,34 @@ switch ($action) {
             $stmt_ci->execute([$device_name]);
             $ci_id = $stmt_ci->fetchColumn();
 
-            $category_id = 39; // 03 Hardware CI
+            $category_id = null;
             $type_lower = strtolower(trim($device_type));
+            $targetCatName = '';
             if (strpos($type_lower, 'switch') !== false) {
-                $category_id = 1;
+                $targetCatName = 'Switch';
             } elseif (strpos($type_lower, 'router') !== false) {
-                $category_id = 43;
+                $targetCatName = 'Router';
             } elseif (strpos($type_lower, 'firewall') !== false) {
-                $category_id = 44;
+                $targetCatName = 'Firewall';
             } elseif (strpos($type_lower, 'patch') !== false) {
-                $category_id = 45;
+                $targetCatName = 'Patch Panel';
             } elseif (strpos($type_lower, 'servidor') !== false || strpos($type_lower, 'server') !== false) {
-                $category_id = 2;
+                $targetCatName = 'Servidor';
+            }
+
+            if (!empty($targetCatName)) {
+                $stmtCat = $pdo->prepare("SELECT id FROM ci_categories WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1");
+                $stmtCat->execute([$targetCatName]);
+                $category_id = $stmtCat->fetchColumn();
+            }
+
+            // Fallback seguro: buscar Hardware CI, Switch o la primera categoría existente en ci_categories
+            if (!$category_id) {
+                $stmtCatFallback = $pdo->query("SELECT id FROM ci_categories WHERE name LIKE '%Hardware%' OR name = 'Switch' ORDER BY id ASC LIMIT 1");
+                $category_id = $stmtCatFallback ? $stmtCatFallback->fetchColumn() : null;
+            }
+            if (!$category_id) {
+                $category_id = (int)$pdo->query("SELECT id FROM ci_categories ORDER BY id ASC LIMIT 1")->fetchColumn();
             }
 
             $attributes = json_encode([
@@ -866,6 +892,8 @@ switch ($action) {
                 'area' => $area,
                 'device_label' => $device_label,
                 'client' => $client,
+                'city' => $ciudad,
+                'ciudad' => $ciudad,
                 'location' => $location,
                 'snmp_community' => $snmp_community,
                 'ports_count' => $ports_count,
@@ -916,7 +944,7 @@ switch ($action) {
 
     case 'get_manual_surveys':
         try {
-            $stmt = $pdo->query("SELECT id, client, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, snmp_community, creation_date, description, created_at FROM manual_portmap_surveys ORDER BY created_at DESC");
+            $stmt = $pdo->query("SELECT id, client, ciudad, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, snmp_community, creation_date, description, created_at FROM manual_portmap_surveys ORDER BY created_at DESC");
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode(['success' => true, 'data' => $data]);
         } catch (Exception $e) {
@@ -928,7 +956,7 @@ switch ($action) {
     case 'get_survey_analysis':
         try {
             $client_param = trim($_GET['client'] ?? $_GET['cliente'] ?? 'VILASECA');
-            $sql = "SELECT id, client, location, area, device_name, device_label, device_type, ports_count, rack, ur_rack, ip_address, ports_data_json, created_at FROM manual_portmap_surveys WHERE 1=1";
+            $sql = "SELECT id, client, ciudad, location, area, device_name, device_label, device_type, ports_count, rack, ur_rack, ip_address, ports_data_json, created_at FROM manual_portmap_surveys WHERE 1=1";
             $params = [];
             if (!empty($client_param)) {
                 $sql .= " AND UPPER(client) LIKE UPPER(:client)";
@@ -1514,6 +1542,12 @@ switch ($action) {
         try {
             $client_param = trim($_GET['client'] ?? 'VILASECA');
             
+            // 0. Get distinct cities for client
+            $sql_city = "SELECT DISTINCT ciudad FROM manual_portmap_surveys WHERE UPPER(client) LIKE UPPER(:client) AND ciudad IS NOT NULL AND ciudad != '' ORDER BY ciudad ASC";
+            $stmt_city = $pdo->prepare($sql_city);
+            $stmt_city->execute([':client' => '%' . $client_param . '%']);
+            $cities = $stmt_city->fetchAll(PDO::FETCH_COLUMN);
+
             // 1. Get distinct locations for client from active manual_portmap_surveys
             $sql_loc = "SELECT DISTINCT location FROM manual_portmap_surveys WHERE UPPER(client) LIKE UPPER(:client) AND location IS NOT NULL AND location != '' ORDER BY location ASC";
             $stmt_loc = $pdo->prepare($sql_loc);
@@ -1562,6 +1596,7 @@ switch ($action) {
             echo json_encode([
                 'success' => true,
                 'client' => $client_param,
+                'cities' => array_values($cities),
                 'locations' => array_values($locations),
                 'devices' => array_values($devices)
             ]);
@@ -2068,6 +2103,7 @@ switch ($action) {
         
         $customOverrides = [
             'client' => $_POST['custom_client'] ?? '',
+            'city' => $_POST['custom_city'] ?? ($_POST['custom_ciudad'] ?? ''),
             'location' => $_POST['custom_location'] ?? '',
             'area' => $_POST['custom_area'] ?? '',
             'rack_name' => $_POST['custom_rack_name'] ?? '',
@@ -2083,10 +2119,123 @@ switch ($action) {
         ];
 
         $res = PortmappingExcelImporter::executeImport($tmpName, $overwrite, $customOverrides);
+        if (!empty($res['success'])) {
+            try {
+                // Auto-sincronizar los levantamientos importados hacia CMDB
+                syncAllSurveysToCmdb($pdo, $customOverrides['client'] ?: 'VILASECA');
+            } catch (Exception $e) {}
+        }
         echo json_encode($res);
+        break;
+
+    case 'sync_all_surveys_to_cmdb':
+        $clientFilter = trim($_POST['cliente'] ?? $_GET['cliente'] ?? 'VILASECA');
+        try {
+            $stats = syncAllSurveysToCmdb($pdo, $clientFilter);
+            echo json_encode(['success' => true, 'stats' => $stats]);
+        } catch (Exception $e) {
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        }
         break;
 
     default:
         echo json_encode(['success' => false, 'error' => 'Invalid action']);
         break;
+}
+
+/**
+ * Sincroniza masivamente los levantamientos de manual_portmap_surveys hacia ci_instances
+ * actualizando propiedades, ubicación, imágenes, archivos de config, VLANs, puertos y código único.
+ */
+function syncAllSurveysToCmdb(PDO $pdo, string $clientFilter = 'VILASECA'): array {
+    $sql = "SELECT * FROM manual_portmap_surveys";
+    $params = [];
+    if ($clientFilter !== '') {
+        $sql .= " WHERE UPPER(client) LIKE UPPER(?)";
+        $params[] = '%' . $clientFilter . '%';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $surveys = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Pre-cargar categorías disponibles
+    $cats = [];
+    $stmtCats = $pdo->query("SELECT id, LOWER(TRIM(name)) as lname FROM ci_categories");
+    while ($c = $stmtCats->fetch(PDO::FETCH_ASSOC)) {
+        $cats[$c['lname']] = (int)$c['id'];
+    }
+    $fallbackCatId = $cats['03 hardware ci'] ?? $cats['hardware ci'] ?? $cats['switch'] ?? (reset($cats) ?: 1);
+
+    $created = 0;
+    $updated = 0;
+
+    foreach ($surveys as $s) {
+        $hostname = trim((string)($s['device_name'] ?? ''));
+        if ($hostname === '') continue;
+
+        $typeLower = strtolower(trim((string)($s['device_type'] ?? '')));
+        $catId = $fallbackCatId;
+        if (strpos($typeLower, 'switch') !== false && isset($cats['switch'])) $catId = $cats['switch'];
+        elseif (strpos($typeLower, 'router') !== false && isset($cats['router'])) $catId = $cats['router'];
+        elseif (strpos($typeLower, 'firewall') !== false && isset($cats['firewall'])) $catId = $cats['firewall'];
+        elseif (strpos($typeLower, 'patch') !== false && isset($cats['patch panel'])) $catId = $cats['patch panel'];
+        elseif ((strpos($typeLower, 'servidor') !== false || strpos($typeLower, 'server') !== false) && isset($cats['servidor'])) $catId = $cats['servidor'];
+
+        // Calcular resumen de puertos y VLANs desde ports_data_json
+        $portsArr = json_decode((string)($s['ports_data_json'] ?? '[]'), true) ?: [];
+        $portsOccupied = 0;
+        $vlansSet = [];
+        foreach ($portsArr as $p) {
+            $dst = trim((string)($p['dest_device'] ?? $p['target_device'] ?? $p['connected_to'] ?? ''));
+            $st  = strtolower(trim((string)($p['status'] ?? '')));
+            if ($dst !== '' || $st === 'ocupado' || $st === 'up' || $st === 'activo') {
+                $portsOccupied++;
+            }
+            $v = trim((string)($p['vlan'] ?? ''));
+            if ($v !== '' && $v !== '-' && $v !== 'N/A') $vlansSet[$v] = true;
+        }
+        $portsTotal = max((int)($s['ports_count'] ?? 0), count($portsArr));
+        $portsFree = max(0, $portsTotal - $portsOccupied);
+
+        $attrs = [
+            'client'           => $s['client'] ?: 'VILASECA',
+            'ciudad'           => $s['ciudad'] ?? '',
+            'city'             => $s['ciudad'] ?? '',
+            'location'         => $s['location'] ?? '',
+            'area'             => $s['area'] ?? '',
+            'rack'             => $s['rack'] ?? '',
+            'ur_rack'          => $s['ur_rack'] ?? '',
+            'device_label'     => $s['device_label'] ?? '',
+            'device_type'      => $s['device_type'] ?? '',
+            'vendor'           => $s['vendor'] ?? '',
+            'model'            => $s['model'] ?? '',
+            'serial'           => $s['serial'] ?? '',
+            'snmp_community'   => $s['snmp_community'] ?? '',
+            'ports_count'      => $portsTotal,
+            'ports_occupied'   => $portsOccupied,
+            'ports_free'       => $portsFree,
+            'vlans'            => implode(', ', array_keys($vlansSet)),
+            'images_json'      => $s['images_json'] ?? '[]',
+            'config_files_json'=> $s['config_files_json'] ?? '[]',
+            'manual_survey_id' => (int)$s['id']
+        ];
+
+        $stmtCi = $pdo->prepare("SELECT id, attributes_json FROM ci_instances WHERE hostname = ? LIMIT 1");
+        $stmtCi->execute([$hostname]);
+        $existing = $stmtCi->fetch(PDO::FETCH_ASSOC);
+
+        if ($existing) {
+            $oldAttrs = json_decode((string)($existing['attributes_json'] ?? '{}'), true) ?: [];
+            $merged = array_merge($oldAttrs, array_filter($attrs, fn($v) => $v !== '' && $v !== null));
+            $stmtUp = $pdo->prepare("UPDATE ci_instances SET category_id = ?, ip_address = COALESCE(NULLIF(?, ''), ip_address), description = COALESCE(NULLIF(?, ''), description), attributes_json = ? WHERE id = ?");
+            $stmtUp->execute([$catId, $s['ip_address'] ?? '', $s['description'] ?? '', json_encode($merged, JSON_UNESCAPED_UNICODE), $existing['id']]);
+            $updated++;
+        } else {
+            $stmtIn = $pdo->prepare("INSERT INTO ci_instances (category_id, hostname, ip_address, source, status, description, attributes_json) VALUES (?, ?, ?, 'manual', 'Activo', ?, ?)");
+            $stmtIn->execute([$catId, $hostname, $s['ip_address'] ?? '', $s['description'] ?? '', json_encode($attrs, JSON_UNESCAPED_UNICODE)]);
+            $created++;
+        }
+    }
+
+    return ['total' => count($surveys), 'created' => $created, 'updated' => $updated];
 }

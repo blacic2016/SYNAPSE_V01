@@ -37,7 +37,7 @@ foreach ($vl_racks as $vr) {
 }
 
 // 2. Análisis de Infraestructura y Relevamiento Vilaseca
-$vl_surveys_stmt = $pdo->prepare("SELECT id, client, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, ports_data_json, created_at FROM manual_portmap_surveys WHERE UPPER(client) LIKE '%VILASECA%' ORDER BY location ASC, rack ASC, device_name ASC");
+$vl_surveys_stmt = $pdo->prepare("SELECT id, client, ciudad, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, ports_data_json, created_at FROM manual_portmap_surveys WHERE UPPER(client) LIKE '%VILASECA%' ORDER BY location ASC, rack ASC, device_name ASC");
 $vl_surveys_stmt->execute();
 $vl_surveys_list = $vl_surveys_stmt->fetchAll(PDO::FETCH_ASSOC);
 $vl_surveys_count = count($vl_surveys_list);
@@ -46,6 +46,7 @@ $vl_total_ports = 0;
 $vl_occupied_ports = 0;
 $vl_vacant_ports = 0;
 $vl_types = [];
+$vl_survey_cities = [];
 $vl_locations = [];
 $vl_areas = [];
 $vl_racks_list = [];
@@ -56,12 +57,34 @@ $vl_models = [];
 $vl_vlans = [];
 $vl_vlan_port_counts = [];
 
+$dc_racks_lookup = [];
+try {
+    $stmtRkLookup = $pdo->query("SELECT id, name, location FROM dc_racks WHERE UPPER(client) = 'VILASECA' OR client IS NULL OR client = ''");
+    while ($rRow = $stmtRkLookup->fetch(PDO::FETCH_ASSOC)) {
+        $nameKey = mb_strtoupper(trim($rRow['name']), 'UTF-8');
+        $dc_racks_lookup[$nameKey] = (int)$rRow['id'];
+        $locNameKey = mb_strtoupper(trim(($rRow['location'] ?? '') . '___' . $rRow['name']), 'UTF-8');
+        $dc_racks_lookup[$locNameKey] = (int)$rRow['id'];
+    }
+} catch (Exception $e) {}
+
 foreach ($vl_surveys_list as $s) {
     $dev_type = mb_strtoupper(trim($s['device_type'] ?: 'SWITCH'), 'UTF-8');
     if ($dev_type === '') {
         $dev_type = 'SWITCH';
     }
     $loc = trim($s['location'] ?: 'General');
+    $city = trim($s['ciudad'] ?: '');
+    if (empty($city)) {
+        $uLoc = mb_strtoupper($loc, 'UTF-8');
+        if (strpos($uLoc, 'QUITO') !== false || strpos($uLoc, 'AMAGUA') !== false) $city = 'Quito';
+        elseif (strpos($uLoc, 'MANTA') !== false) $city = 'Manta';
+        elseif (strpos($uLoc, 'BABAHOYO') !== false) $city = 'Babahoyo';
+        elseif (strpos($uLoc, 'DAULE') !== false) $city = 'Daule';
+        elseif (strpos($uLoc, 'SABANILLA') !== false || strpos($uLoc, 'PEDRO CARBO') !== false) $city = 'Pedro Carbo';
+        else $city = 'Guayaquil';
+    }
+    $vl_survey_cities[$city] = ($vl_survey_cities[$city] ?? 0) + 1;
     $ar = trim($s['area'] ?: 'General');
     $rk = trim($s['rack'] ?: 'Sin Rack');
 
@@ -158,12 +181,15 @@ foreach ($vl_surveys_list as $s) {
 
     // Racks aggregation
     $rk_key = $loc . '___' . $rk;
+    $matchedDcRackId = $dc_racks_lookup[mb_strtoupper(trim($loc . '___' . $rk), 'UTF-8')] 
+                       ?? ($dc_racks_lookup[mb_strtoupper(trim($rk), 'UTF-8')] ?? null);
     if (!isset($vl_racks_agg[$rk_key])) {
         $vl_racks_agg[$rk_key] = [
             'location' => $loc,
             'rack_name' => $rk,
             'devices_count' => 0,
-            'ports_count' => 0
+            'ports_count' => 0,
+            'dc_rack_id' => $matchedDcRackId
         ];
     }
     $vl_racks_agg[$rk_key]['devices_count']++;
@@ -173,9 +199,12 @@ foreach ($vl_surveys_list as $s) {
     $vl_all_devices[] = [
         'id' => (int)$s['id'],
         'device_name' => $s['device_name'],
+        'city' => $city,
+        'ciudad' => $city,
         'location' => $loc,
         'area' => $ar,
         'rack' => $rk,
+        'dc_rack_id' => $matchedDcRackId,
         'device_type' => $dev_type,
         'vendor' => $dev_brand,
         'model' => $dev_model,
@@ -590,6 +619,12 @@ body.dark-mode .vl-table thead th {
                 <button type="button" class="btn btn-sm font-weight-bold text-white shadow-sm" style="background: var(--color-accent);" onclick="exportVilasecaCSV()">
                     <i class="fas fa-file-excel mr-1"></i> Exportar CSV
                 </button>
+                <a href="<?php echo PUBLIC_URL_PREFIX; ?>/ci_list.php?cliente=VILASECA" class="btn btn-outline-info btn-sm font-weight-bold shadow-sm" title="Ver Inventario y CIs en CMDB">
+                    <i class="fas fa-cubes mr-1" style="color: #38BDF8;"></i> CMDB
+                </a>
+                <a href="<?php echo PUBLIC_URL_PREFIX; ?>/informesonda.php?cliente=VILASECA" class="btn btn-outline-success btn-sm font-weight-bold shadow-sm" title="Ver Informe Técnico Ejecutivo Oficial Sonda" target="_blank">
+                    <i class="fas fa-file-invoice mr-1" style="color: #10B981;"></i> Informe Técnico
+                </a>
                 <a href="<?php echo PUBLIC_URL_PREFIX; ?>/portmapping.php?cliente=VILASECA&tab=analisis" class="btn btn-outline-light btn-sm font-weight-bold shadow-sm" title="Ir al Centro de Análisis y Mapeo de Puertos de Vilaseca">
                     <i class="fas fa-network-wired mr-1" style="color: #38BDF8;"></i> Portmapping
                 </a>
@@ -620,10 +655,23 @@ body.dark-mode .vl-table thead th {
                             </div>
                         </div>
                         <div class="row align-items-center" style="row-gap: 10px;">
-                            <!-- 1. SEDE / LOCALIDAD -->
+                            <!-- 1. CIUDAD -->
+                            <div class="col-md-2 col-sm-6">
+                                <label class="small font-weight-bold text-dark mb-1">
+                                    <i class="fas fa-city text-primary mr-1"></i> 1. Ciudad:
+                                </label>
+                                <select id="vl-filter-city" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                                    <option value="all">Todas las Ciudades (<?php echo count($vl_survey_cities); ?>)</option>
+                                    <?php foreach ($vl_survey_cities as $c_name => $c_count): ?>
+                                        <option value="<?php echo htmlspecialchars($c_name); ?>"><?php echo htmlspecialchars($c_name); ?> (<?php echo $c_count; ?>)</option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- 2. SEDE / LOCALIDAD -->
                             <div class="col-md-3 col-sm-6">
                                 <label class="small font-weight-bold text-dark mb-1">
-                                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> 1. Sede / Localidad:
+                                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> 2. Sede / Localidad:
                                 </label>
                                 <select id="vl-filter-location" class="custom-select custom-select-sm font-weight-bold border-secondary">
                                     <option value="all">Todas las Sedes (<?php echo $vl_locations_count; ?>)</option>
@@ -633,10 +681,10 @@ body.dark-mode .vl-table thead th {
                                 </select>
                             </div>
 
-                            <!-- 2. ÁREA -->
+                            <!-- 3. ÁREA -->
                             <div class="col-md-2 col-sm-6">
                                 <label class="small font-weight-bold text-dark mb-1">
-                                    <i class="fas fa-vector-square text-info mr-1"></i> 2. Área:
+                                    <i class="fas fa-vector-square text-info mr-1"></i> 3. Área:
                                 </label>
                                 <select id="vl-filter-area" class="custom-select custom-select-sm font-weight-bold border-secondary">
                                     <option value="all">Todas las Áreas (<?php echo count($vl_areas); ?>)</option>
@@ -646,10 +694,10 @@ body.dark-mode .vl-table thead th {
                                 </select>
                             </div>
 
-                            <!-- 3. RACK / BASTIDOR -->
+                            <!-- 4. RACK / BASTIDOR -->
                             <div class="col-md-2 col-sm-6">
                                 <label class="small font-weight-bold text-dark mb-1">
-                                    <i class="fas fa-cube text-warning mr-1"></i> 3. Rack / Bastidor:
+                                    <i class="fas fa-cube text-warning mr-1"></i> 4. Rack / Bastidor:
                                 </label>
                                 <select id="vl-filter-rack" class="custom-select custom-select-sm font-weight-bold border-secondary">
                                     <option value="all">Todos los Racks (<?php echo count($vl_racks_list); ?>)</option>
@@ -659,30 +707,32 @@ body.dark-mode .vl-table thead th {
                                 </select>
                             </div>
 
-                            <!-- 4. TIPO DE EQUIPAMIENTO -->
-                            <div class="col-md-2 col-sm-6">
-                                <label class="small font-weight-bold text-dark mb-1">
-                                    <i class="fas fa-layer-group text-primary mr-1"></i> 4. Tipo de Equipo:
-                                </label>
-                                <select id="vl-filter-type" class="custom-select custom-select-sm font-weight-bold border-secondary">
-                                    <option value="all">Todos los Tipos (<?php echo count($vl_types); ?>)</option>
-                                    <?php foreach ($vl_types as $t_name => $t_count): ?>
-                                        <option value="<?php echo htmlspecialchars($t_name); ?>"><?php echo htmlspecialchars($t_name); ?> (<?php echo $t_count; ?>)</option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-
-                            <!-- 5. BÚSQUEDA RÁPIDA -->
+                            <!-- 5. TIPO DE EQUIPAMIENTO -->
                             <div class="col-md-3 col-sm-12">
-                                <label class="small font-weight-bold text-dark mb-1">
-                                    <i class="fas fa-search text-secondary mr-1"></i> 5. Búsqueda Rápida:
-                                </label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" id="vl-filter-search" class="form-control font-weight-bold border-secondary" placeholder="Buscar switch, IP, modelo...">
-                                    <div class="input-group-append">
-                                        <button class="btn btn-outline-secondary" type="button" onclick="$('#vl-filter-search').val('').trigger('input');" title="Limpiar texto">
-                                            <i class="fas fa-times"></i>
-                                        </button>
+                                <div class="row no-gutters" style="gap: 6px;">
+                                    <div class="col">
+                                        <label class="small font-weight-bold text-dark mb-1">
+                                            <i class="fas fa-layer-group text-primary mr-1"></i> 5. Tipo:
+                                        </label>
+                                        <select id="vl-filter-type" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                                            <option value="all">Todos (<?php echo count($vl_types); ?>)</option>
+                                            <?php foreach ($vl_types as $t_name => $t_count): ?>
+                                                <option value="<?php echo htmlspecialchars($t_name); ?>"><?php echo htmlspecialchars($t_name); ?> (<?php echo $t_count; ?>)</option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col">
+                                        <label class="small font-weight-bold text-dark mb-1">
+                                            <i class="fas fa-search text-secondary mr-1"></i> 6. Buscar:
+                                        </label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" id="vl-filter-search" class="form-control font-weight-bold border-secondary" placeholder="Switch, IP...">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="$('#vl-filter-search').val('').trigger('input');" title="Limpiar texto">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1043,29 +1093,83 @@ body.dark-mode .vl-table thead th {
                             <?php endforeach; ?>
                         </div>
                     </div>
-                    <div class="card-body p-4 bg-light">
-                        <div class="row" id="vl-racks-grid" style="row-gap: 16px;">
-                            <?php foreach ($vl_racks_agg as $rk): ?>
-                                <div class="col-md-4 col-lg-3 rack-item-col" data-loc="<?php echo htmlspecialchars($rk['location']); ?>">
-                                    <div class="card border shadow-xs h-100 p-3" style="border-radius: 10px; background: #ffffff;">
-                                        <div class="d-flex justify-content-between align-items-start mb-2">
-                                            <span class="badge badge-light border text-dark font-weight-bold"><i class="fas fa-server mr-1" style="color: var(--sonda-orange);"></i><?php echo htmlspecialchars($rk['rack_name']); ?></span>
-                                            <span class="badge badge-pill badge-info" style="background: var(--sonda-cyan); color: #101B31;"><?php echo $rk['devices_count']; ?> equipos</span>
-                                        </div>
-                                        <div class="small text-muted mb-2">
-                                            <i class="fas fa-map-marker-alt text-danger mr-1"></i><?php echo htmlspecialchars($rk['location']); ?>
-                                        </div>
-                                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                                            <span class="small font-weight-bold text-dark"><?php echo $rk['ports_count']; ?> puertos</span>
-                                            <a href="<?php echo PUBLIC_URL_PREFIX; ?>/datacenter/racks.php?cliente=VILASECA" class="btn btn-xs btn-outline-secondary font-weight-bold">
-                                                <i class="fas fa-eye mr-1"></i>Ver Rack
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" id="vl-racks-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rack / Bastidor</th>
+                                        <th>Localidad / Sede</th>
+                                        <th class="text-center">Equipos</th>
+                                        <th class="text-center">Puertos</th>
+                                        <th class="text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vl-racks-tbody">
+                                    <?php foreach ($vl_racks_agg as $rk_idx => $rk): ?>
+                                        <tr class="rack-item-row" data-loc="<?php echo htmlspecialchars($rk['location']); ?>">
+                                            <td class="font-weight-bold">
+                                                <i class="fas fa-server mr-2" style="color: var(--sonda-orange);"></i><?php echo htmlspecialchars($rk['rack_name']); ?>
+                                            </td>
+                                            <td><i class="fas fa-map-marker-alt text-danger mr-1 small"></i><?php echo htmlspecialchars($rk['location']); ?></td>
+                                            <td class="text-center"><span class="badge badge-pill badge-info px-2"><?php echo $rk['devices_count']; ?> equipos</span></td>
+                                            <td class="text-center font-weight-bold"><?php echo $rk['ports_count']; ?></td>
+                                            <td class="text-right">
+                                                <a href="<?php echo PUBLIC_URL_PREFIX; ?>/datacenter/racks.php?cliente=VILASECA<?php echo !empty($rk['dc_rack_id']) ? '&id=' . $rk['dc_rack_id'] : ''; ?>&search=<?php echo urlencode($rk['rack_name']); ?>" class="btn btn-xs btn-outline-primary font-weight-bold" title="Abrir Rack <?php echo htmlspecialchars($rk['rack_name']); ?> en Datacenter">
+                                                    <i class="fas fa-eye mr-1"></i>Ver Rack
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap px-3 py-2 border-top" style="gap: 10px;">
+                            <div class="d-flex align-items-center" style="gap: 8px;">
+                                <small class="text-muted">Mostrar</small>
+                                <select id="vl-racks-page-size" class="form-control form-control-sm" style="width: 78px;" onchange="vlRacksPage=1; renderVlRacksTable();">
+                                    <option value="10" selected>10</option>
+                                    <option value="20">20</option>
+                                    <option value="30">30</option>
+                                </select>
+                                <small class="text-muted" id="vl-racks-page-info"></small>
+                            </div>
+                            <div class="btn-group btn-group-sm" id="vl-racks-pagination"></div>
                         </div>
                     </div>
+                    <script>
+                    let vlRacksPage = 1;
+                    let vlRacksLocFilter = 'all';
+                    function onRackPillClick(loc, btn) {
+                        vlRacksLocFilter = loc || 'all';
+                        vlRacksPage = 1;
+                        document.querySelectorAll('#vl-racks-pills-bar .pill-loc-btn').forEach(b => b.classList.remove('active'));
+                        if (btn) btn.classList.add('active');
+                        renderVlRacksTable();
+                    }
+                    function renderVlRacksTable() {
+                        const rows = Array.from(document.querySelectorAll('#vl-racks-tbody tr.rack-item-row'));
+                        const pageSize = parseInt(document.getElementById('vl-racks-page-size')?.value || '10', 10) || 10;
+                        const matched = rows.filter(tr => vlRacksLocFilter === 'all' || (tr.dataset.loc || '') === vlRacksLocFilter);
+                        rows.forEach(tr => tr.style.display = 'none');
+                        const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+                        if (vlRacksPage > totalPages) vlRacksPage = totalPages;
+                        const start = (vlRacksPage - 1) * pageSize;
+                        const slice = matched.slice(start, start + pageSize);
+                        slice.forEach(tr => tr.style.display = '');
+                        const info = document.getElementById('vl-racks-page-info');
+                        if (info) info.textContent = matched.length ? `Mostrando ${start + 1}–${start + slice.length} de ${matched.length} racks` : '0 racks';
+                        const pag = document.getElementById('vl-racks-pagination');
+                        if (pag) {
+                            pag.innerHTML = `
+                                <button type="button" class="btn btn-outline-secondary" ${vlRacksPage <= 1 ? 'disabled' : ''} onclick="vlRacksPage--; renderVlRacksTable();"><i class="fas fa-chevron-left"></i> Anterior</button>
+                                <button type="button" class="btn btn-outline-secondary" disabled>Página ${vlRacksPage} / ${totalPages}</button>
+                                <button type="button" class="btn btn-outline-secondary" ${vlRacksPage >= totalPages ? 'disabled' : ''} onclick="vlRacksPage++; renderVlRacksTable();">Siguiente <i class="fas fa-chevron-right"></i></button>
+                            `;
+                        }
+                    }
+                    document.addEventListener('DOMContentLoaded', renderVlRacksTable);
+                    </script>
                 </div>
 
                 <!-- INVENTARIO ANALÍTICO DETALLADO CON PAGINACIÓN Y FILTRO DE BÚSQUEDA -->
@@ -1076,7 +1180,7 @@ body.dark-mode .vl-table thead th {
                         </h6>
 <?php 
 $vl_total_devs = count($vl_all_devices);
-$vl_initial_page_size = 30;
+$vl_initial_page_size = 10;
 $vl_total_pages = $vl_total_devs > 0 ? (int)ceil($vl_total_devs / $vl_initial_page_size) : 1;
 ?>
                         <span class="badge badge-light border font-weight-bold text-muted" id="vl-table-count"><?php echo $vl_total_devs; ?> Equipos Listados</span>
@@ -1088,9 +1192,9 @@ $vl_total_pages = $vl_total_devs > 0 ? (int)ceil($vl_total_devs / $vl_initial_pa
                             <div class="d-flex align-items-center" style="gap: 6px;">
                                 <label class="small text-muted font-weight-bold mb-0">Mostrar:</label>
                                 <select id="vl-inv-page-size" class="custom-select custom-select-sm font-weight-bold" style="width: auto;">
-                                    <option value="10">10 por página</option>
+                                    <option value="10" selected>10 por página</option>
                                     <option value="20">20 por página</option>
-                                    <option value="30" selected>30 por página (Máximo)</option>
+                                    <option value="30">30 por página</option>
                                 </select>
                             </div>
 
@@ -1141,14 +1245,16 @@ $vl_total_pages = $vl_total_devs > 0 ? (int)ceil($vl_total_devs / $vl_initial_pa
                             <tbody>
                                 <?php foreach ($vl_all_devices as $dev_idx => $dev): 
                                     $badgeRateCls = $dev['rate'] >= 75 ? 'badge-danger' : ($dev['rate'] >= 40 ? 'badge-warning' : 'badge-success');
-                                    $isInitVisible = ($dev_idx < 30);
+                                    $isInitVisible = ($dev_idx < 10);
                                     $vlansStr = implode(', ', $dev['vlans'] ?? ['SIN VLAN']);
                                 ?>
                                 <tr style="<?php echo $isInitVisible ? '' : 'display: none;'; ?>" data-id="<?php echo $dev['id']; ?>" data-loc="<?php echo htmlspecialchars($dev['location']); ?>" data-area="<?php echo htmlspecialchars($dev['area'] ?? 'General'); ?>" data-type="<?php echo htmlspecialchars($dev['device_type']); ?>" data-vendor="<?php echo htmlspecialchars($dev['vendor']); ?>" data-model="<?php echo htmlspecialchars($dev['model']); ?>" data-vlans="<?php echo htmlspecialchars($vlansStr); ?>" data-name="<?php echo htmlspecialchars($dev['device_name']); ?>" data-ip="<?php echo htmlspecialchars($dev['ip_address']); ?>" data-rack="<?php echo htmlspecialchars($dev['rack']); ?>">
                                     <td class="font-weight-bold text-dark">
                                         <div class="d-flex align-items-center">
                                             <i class="fas fa-server mr-2" style="color: var(--sonda-orange);"></i>
-                                            <span><?php echo htmlspecialchars($dev['device_name']); ?></span>
+                                            <a href="<?php echo PUBLIC_URL_PREFIX; ?>/portmapping.php?cliente=VILASECA&survey_id=<?php echo $dev['id']; ?>" class="text-dark font-weight-bold" title="Abrir Mapeo de <?php echo htmlspecialchars($dev['device_name']); ?>">
+                                                <span><?php echo htmlspecialchars($dev['device_name']); ?></span>
+                                            </a>
                                         </div>
                                         <div class="small text-muted mt-1">
                                             IP: <code><?php echo htmlspecialchars($dev['ip_address']); ?></code>
@@ -1165,14 +1271,18 @@ $vl_total_pages = $vl_total_devs > 0 ? (int)ceil($vl_total_devs / $vl_initial_pa
                                         </div>
                                     </td>
                                     <td><i class="fas fa-map-marker-alt text-danger mr-1 small"></i><?php echo htmlspecialchars($dev['location']); ?></td>
-                                    <td><span class="badge badge-light border font-weight-bold"><?php echo htmlspecialchars($dev['rack']); ?></span></td>
+                                    <td>
+                                        <a href="<?php echo PUBLIC_URL_PREFIX; ?>/datacenter/racks.php?cliente=VILASECA<?php echo !empty($dev['dc_rack_id']) ? '&id=' . $dev['dc_rack_id'] : ''; ?>&search=<?php echo urlencode($dev['rack']); ?>" class="badge badge-light border font-weight-bold text-dark" title="Ver Rack en Datacenter">
+                                            <i class="fas fa-server text-muted mr-1"></i><?php echo htmlspecialchars($dev['rack']); ?>
+                                        </a>
+                                    </td>
                                     <td><span class="badge badge-info" style="background: var(--sonda-cyan); color: #101B31;"><?php echo htmlspecialchars($dev['device_type']); ?></span></td>
                                     <td class="text-center font-weight-bold"><?php echo $dev['ports_count']; ?></td>
                                     <td class="text-center font-weight-bold text-danger"><?php echo $dev['occupied']; ?></td>
                                     <td class="text-center font-weight-bold" style="color: #65a30d;"><?php echo $dev['vacant']; ?></td>
                                     <td class="text-center"><span class="badge <?php echo $badgeRateCls; ?> font-weight-bold"><?php echo $dev['rate']; ?>%</span></td>
                                     <td class="text-right">
-                                        <a href="<?php echo PUBLIC_URL_PREFIX; ?>/portmapping.php?cliente=VILASECA" class="btn btn-xs btn-outline-primary font-weight-bold" title="Abrir en Portmapping">
+                                        <a href="<?php echo PUBLIC_URL_PREFIX; ?>/portmapping.php?cliente=VILASECA&survey_id=<?php echo $dev['id']; ?>" class="btn btn-xs btn-outline-primary font-weight-bold" title="Abrir Mapeo de <?php echo htmlspecialchars($dev['device_name']); ?>">
                                             <i class="fas fa-network-wired mr-1"></i>Ver Mapeo
                                         </a>
                                     </td>
@@ -1210,6 +1320,7 @@ $vl_total_pages = $vl_total_devs > 0 ? (int)ceil($vl_total_devs / $vl_initial_pa
 <script>
 // Datos del servidor para gráficos ejecutivos y filtros (Pantone Sonda)
 const VL_SERVER_DATA = {
+    cities: <?php echo json_encode($vl_survey_cities, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
     types: <?php echo json_encode($vl_types, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
     locations: <?php echo json_encode($vl_locations, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
     areas: <?php echo json_encode($vl_areas, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,

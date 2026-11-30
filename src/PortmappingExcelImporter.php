@@ -26,6 +26,20 @@ class PortmappingExcelImporter
     }
 
     /**
+     * Infiere la ciudad a partir de la sede o ubicación física si no se especifica explícitamente en el Excel
+     */
+    public static function inferCityFromLocation(string $loc): string
+    {
+        $u = mb_strtoupper(trim($loc), 'UTF-8');
+        if (strpos($u, 'QUITO') !== false || strpos($u, 'AMAGUA') !== false) return 'Quito';
+        if (strpos($u, 'MANTA') !== false) return 'Manta';
+        if (strpos($u, 'BABAHOYO') !== false) return 'Babahoyo';
+        if (strpos($u, 'DAULE') !== false) return 'Daule';
+        if (strpos($u, 'SABANILLA') !== false || strpos($u, 'PEDRO CARBO') !== false) return 'Pedro Carbo';
+        return 'Guayaquil';
+    }
+
+    /**
      * Normaliza el estado de enlace desde cualquier variación de texto del Excel:
      * Soporta tanto UP / DOWN como ON / OFF, Activo / Inactivo, Conectado / Libre, etc.
      */
@@ -157,6 +171,7 @@ class PortmappingExcelImporter
                 $client = 'VILASECA';
             }
             $location = $parsedPortData['location'] ?: ($parsedRackData['location'] ?: 'GENERAL');
+            $city = !empty($parsedPortData['city']) ? $parsedPortData['city'] : (!empty($parsedRackData['city']) ? $parsedRackData['city'] : self::inferCityFromLocation($location));
             $area = $parsedPortData['area'] ?: ($parsedRackData['area'] ?: 'GENERAL');
             $rackName = $parsedPortData['rack_name'] ?: ($parsedRackData['rack_name'] ?: 'RACK 01');
 
@@ -167,6 +182,9 @@ class PortmappingExcelImporter
                 $devClient = $devItem['client'] ?: $client;
                 if (stripos($devClient, 'VILASECA') !== false) $devClient = 'VILASECA';
                 $devLoc = $devItem['location'] ?: $location;
+                $devCity = !empty($devItem['city']) ? $devItem['city'] : (!empty($devItem['ciudad']) ? $devItem['ciudad'] : $city);
+                $devItem['city'] = $devCity;
+                $devItem['ciudad'] = $devCity;
                 $devArea = $devItem['area'] ?: $area;
                 $devRack = $devItem['rack_name'] ?: $rackName;
 
@@ -208,6 +226,16 @@ class PortmappingExcelImporter
                     'detected_value' => $client,
                     'editable' => true,
                     'input_id' => 'cust_client'
+                ],
+                [
+                    'origin_sheet' => 'Hoja 1 (Portmapping) / Hoja 2 (Racks)',
+                    'excel_col' => 'CIUDAD',
+                    'db_table' => 'manual_portmap_surveys / dc_rooms / dc_racks / ci_instances',
+                    'db_field' => 'ciudad / city',
+                    'rule' => 'Ciudad donde opera la sede física (ej: Guayaquil, Quito, Manta, Babahoyo, Daule)',
+                    'detected_value' => $city,
+                    'editable' => true,
+                    'input_id' => 'cust_city'
                 ],
                 [
                     'origin_sheet' => 'Hoja 1 (Portmapping) / Hoja 2 (Racks)',
@@ -389,6 +417,8 @@ class PortmappingExcelImporter
                 'duplicate_reasons' => $duplicateDetails,
                 'devices' => $parsedPortData['devices'],
                 'client' => $client,
+                'city' => $city,
+                'ciudad' => $city,
                 'location' => $location,
                 'area' => $area,
                 'racks_count' => $parsedRackData['racks_count'] ?? 1,
@@ -505,6 +535,11 @@ class PortmappingExcelImporter
                     $rkLoc = trim((string)$customOverrides['location']);
                 }
 
+                $rkCity = !empty($rkData['city']) ? $rkData['city'] : (!empty($summary['city']) ? $summary['city'] : self::inferCityFromLocation($rkLoc));
+                if ($isFirstRack && !empty($customOverrides['city'])) {
+                    $rkCity = trim((string)$customOverrides['city']);
+                }
+
                 $rkArea = $rkData['area'] ?: $summary['area'];
                 if ($isFirstRack && !empty($customOverrides['area'])) {
                     $rkArea = trim((string)$customOverrides['area']);
@@ -533,15 +568,12 @@ class PortmappingExcelImporter
                     $roomId = $stmt_room->fetchColumn();
 
                     if (!$roomId) {
-                        $stmt_room2 = $pdo->prepare("SELECT id FROM dc_rooms WHERE UPPER(client) LIKE UPPER(?) AND UPPER(name) = UPPER(?) LIMIT 1");
-                        $stmt_room2->execute(['%' . $rkClient . '%', $rkArea]);
-                        $roomId = $stmt_room2->fetchColumn();
-                    }
-
-                    if (!$roomId) {
                         $stmt_ins_room = $pdo->prepare("INSERT INTO dc_rooms (name, client, city, location, created_at) VALUES (?, ?, ?, ?, NOW())");
-                        $stmt_ins_room->execute([$rkArea, $rkClient, $rkLoc, $rkLoc]);
+                        $stmt_ins_room->execute([$rkArea, $rkClient, $rkCity, $rkLoc]);
                         $roomId = (int)$pdo->lastInsertId();
+                    } else {
+                        // Actualizar ciudad si estaba vacía o incorrecta
+                        $pdo->prepare("UPDATE dc_rooms SET city = ? WHERE id = ? AND (city IS NULL OR city = '' OR city = location)")->execute([$rkCity, $roomId]);
                     }
                     $roomCache[$roomKey] = (int)$roomId;
                 }
@@ -553,12 +585,12 @@ class PortmappingExcelImporter
                 $rackId = $stmt_rk->fetchColumn();
 
                 if ($rackId) {
-                    $stmt_up_rk = $pdo->prepare("UPDATE dc_racks SET room_id = ?, total_u = ?, numbering_dir = ?, description = ? WHERE id = ?");
-                    $stmt_up_rk->execute([$roomId, $rkTotU, $rkDir, $rkObs, $rackId]);
+                    $stmt_up_rk = $pdo->prepare("UPDATE dc_racks SET room_id = ?, city = ?, total_u = ?, numbering_dir = ?, description = ? WHERE id = ?");
+                    $stmt_up_rk->execute([$roomId, $rkCity, $rkTotU, $rkDir, $rkObs, $rackId]);
                     $rackId = (int)$rackId;
                 } else {
                     $stmt_ins_rk = $pdo->prepare("INSERT INTO dc_racks (room_id, client, city, location, name, total_u, numbering_dir, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())");
-                    $stmt_ins_rk->execute([$roomId, $rkClient, $rkLoc, $rkLoc, $rkName, $rkTotU, $rkDir, $rkObs]);
+                    $stmt_ins_rk->execute([$roomId, $rkClient, $rkCity, $rkLoc, $rkName, $rkTotU, $rkDir, $rkObs]);
                     $rackId = (int)$pdo->lastInsertId();
                 }
 
@@ -620,6 +652,11 @@ class PortmappingExcelImporter
                 $devLoc = $dev['location'] ?: $summary['location'];
                 if ($isFirstDev && !empty($customOverrides['location'])) {
                     $devLoc = trim((string)$customOverrides['location']);
+                }
+
+                $devCity = !empty($dev['city']) ? $dev['city'] : (!empty($dev['ciudad']) ? $dev['ciudad'] : (!empty($summary['city']) ? $summary['city'] : self::inferCityFromLocation($devLoc)));
+                if ($isFirstDev && !empty($customOverrides['city'])) {
+                    $devCity = trim((string)$customOverrides['city']);
                 }
 
                 $devArea = $dev['area'] ?: $summary['area'];
@@ -781,21 +818,21 @@ class PortmappingExcelImporter
                 if (!empty($dev['is_duplicate']) && $overwriteDuplicate && !empty($dev['duplicate_id'])) {
                     $surveyId = (int)$dev['duplicate_id'];
                     $stmt_up_surv = $pdo->prepare("UPDATE manual_portmap_surveys SET 
-                        client = ?, location = ?, area = ?, device_name = ?, device_label = ?, device_type = ?, 
+                        client = ?, ciudad = ?, location = ?, area = ?, device_name = ?, device_label = ?, device_type = ?, 
                         vendor = ?, model = ?, serial = ?, ports_count = ?, rack = ?, ur_rack = ?, ip_address = ?, creation_date = ?, 
                         description = ?, ports_data_json = ?, updated_at = NOW() WHERE id = ?");
                     $stmt_up_surv->execute([
-                        $devClient, $devLoc, $devArea, $devName, ($devSerial ?: $devName), $devType,
+                        $devClient, $devCity, $devLoc, $devArea, $devName, ($devSerial ?: $devName), $devType,
                         $devVendor, $devModel, $devSerial,
                         $totalSwitchPorts, $devRackName, (string)$devUr, $devIp,
                         $creationDate, $desc, $portsJson, $surveyId
                     ]);
                 } else {
                     $stmt_ins_surv = $pdo->prepare("INSERT INTO manual_portmap_surveys 
-                        (client, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, creation_date, description, ports_data_json, images_json, config_files_json, diagram_json, created_at, updated_at) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', '{}', NOW(), NOW())");
+                        (client, ciudad, location, area, device_name, device_label, device_type, vendor, model, serial, ports_count, rack, ur_rack, ip_address, creation_date, description, ports_data_json, images_json, config_files_json, diagram_json, created_at, updated_at) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', '{}', NOW(), NOW())");
                     $stmt_ins_surv->execute([
-                        $devClient, $devLoc, $devArea, $devName, ($devSerial ?: $devName), $devType,
+                        $devClient, $devCity, $devLoc, $devArea, $devName, ($devSerial ?: $devName), $devType,
                         $devVendor, $devModel, $devSerial,
                         $totalSwitchPorts, $devRackName, (string)$devUr, $devIp,
                         $creationDate, $desc, $portsJson
@@ -808,13 +845,42 @@ class PortmappingExcelImporter
                 $stmt_ci->execute([$devName]);
                 $ciId = $stmt_ci->fetchColumn();
 
-                $catId = (strtolower($devType) === 'switch') ? 1 : 39;
+                $catId = null;
+                $typeLower = strtolower(trim($devType));
+                $targetCatName = '';
+                if (strpos($typeLower, 'switch') !== false) {
+                    $targetCatName = 'Switch';
+                } elseif (strpos($typeLower, 'router') !== false) {
+                    $targetCatName = 'Router';
+                } elseif (strpos($typeLower, 'firewall') !== false) {
+                    $targetCatName = 'Firewall';
+                } elseif (strpos($typeLower, 'patch') !== false) {
+                    $targetCatName = 'Patch Panel';
+                } elseif (strpos($typeLower, 'servidor') !== false || strpos($typeLower, 'server') !== false) {
+                    $targetCatName = 'Servidor';
+                }
+
+                if (!empty($targetCatName)) {
+                    $stmtCat = $pdo->prepare("SELECT id FROM ci_categories WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1");
+                    $stmtCat->execute([$targetCatName]);
+                    $catId = $stmtCat->fetchColumn();
+                }
+
+                if (!$catId) {
+                    $stmtCatFallback = $pdo->query("SELECT id FROM ci_categories WHERE name LIKE '%Hardware%' OR name = 'Switch' ORDER BY id ASC LIMIT 1");
+                    $catId = $stmtCatFallback ? $stmtCatFallback->fetchColumn() : null;
+                }
+                if (!$catId) {
+                    $catId = (int)$pdo->query("SELECT id FROM ci_categories ORDER BY id ASC LIMIT 1")->fetchColumn();
+                }
                 $ciAttrs = json_encode([
                     'rack' => $devRackName,
                     'rack_id' => $matchedRackId,
                     'ur_rack' => (string)$devUr,
                     'area' => $devArea,
                     'client' => $devClient,
+                    'city' => $devCity,
+                    'ciudad' => $devCity,
                     'location' => $devLoc,
                     'ports_count' => $totalSwitchPorts,
                     'vendor' => $devVendor,
@@ -903,6 +969,8 @@ class PortmappingExcelImporter
     {
         $res = [
             'client' => '',
+            'city' => '',
+            'ciudad' => '',
             'location' => '',
             'area' => '',
             'rack_name' => '',
@@ -967,6 +1035,7 @@ class PortmappingExcelImporter
         if (!empty($res['errors'])) return $res;
 
         $cEmpresa = $colIndex['empresa'] ?? 1;
+        $cCiudad = $colIndex['ciudad'] ?? ($colIndex['city'] ?? ($colIndex['canton'] ?? null));
         $cRack = $colIndex['nombrerackorigen'] ?? ($colIndex['rack'] ?? 2);
         $cUbicacion = $colIndex['ubicacion'] ?? ($colIndex['sede'] ?? 3);
         $cArea = $colIndex['area'] ?? 4;
@@ -997,6 +1066,7 @@ class PortmappingExcelImporter
         $startDataRow = $headerRow + 1;
         $devicesMap = [];
         $lastClient = '';
+        $lastCity = '';
         $lastLocation = '';
         $lastArea = '';
         $lastRack = '';
@@ -1016,6 +1086,7 @@ class PortmappingExcelImporter
             if ($pNum === null || trim((string)$pNum) === '') continue;
 
             $rowClient = trim((string)$ws->getCellByColumnAndRow($cEmpresa, $r)->getValue());
+            $rowCity = ($cCiudad !== null) ? trim((string)$ws->getCellByColumnAndRow($cCiudad, $r)->getValue()) : '';
             $rowRack = trim((string)$ws->getCellByColumnAndRow($cRack, $r)->getValue());
             $rowLoc = trim((string)$ws->getCellByColumnAndRow($cUbicacion, $r)->getValue());
             $rowArea = trim((string)$ws->getCellByColumnAndRow($cArea, $r)->getValue());
@@ -1050,6 +1121,7 @@ class PortmappingExcelImporter
 
             if ($isNewDevice) {
                 if ($rowClient !== '') $lastClient = $rowClient;
+                if ($rowCity !== '') $lastCity = $rowCity;
                 if ($rowLoc !== '') $lastLocation = $rowLoc;
                 if ($rowArea !== '') $lastArea = $rowArea;
                 if ($rowRack !== '') $lastRack = $rowRack;
@@ -1063,6 +1135,7 @@ class PortmappingExcelImporter
                 $lastCustomName = $rowCustName; // Limpiar si la fila actual no especifica nombre personalizado
             } else {
                 if ($rowClient !== '') $lastClient = $rowClient;
+                if ($rowCity !== '') $lastCity = $rowCity;
                 if ($rowLoc !== '') $lastLocation = $rowLoc;
                 if ($rowArea !== '') $lastArea = $rowArea;
                 if ($rowRack !== '') $lastRack = $rowRack;
@@ -1110,6 +1183,8 @@ class PortmappingExcelImporter
                 $devicesMap[$devKey] = [
                     'device_key' => $devKey,
                     'client' => $lastClient,
+                    'city' => $lastCity ?: self::inferCityFromLocation($lastLocation),
+                    'ciudad' => $lastCity ?: self::inferCityFromLocation($lastLocation),
                     'location' => $lastLocation,
                     'area' => $lastArea,
                     'rack_name' => $lastRack ?: 'RACK 01',
@@ -1193,6 +1268,8 @@ class PortmappingExcelImporter
 
         $firstDev = $devicesList[0];
         $res['client'] = $firstDev['client'];
+        $res['city'] = $firstDev['city'] ?? self::inferCityFromLocation($firstDev['location']);
+        $res['ciudad'] = $res['city'];
         $res['location'] = $firstDev['location'];
         $res['area'] = $firstDev['area'];
         $res['rack_name'] = $firstDev['rack_name'];
@@ -1264,6 +1341,7 @@ class PortmappingExcelImporter
         }
 
         $cEmpresa = $colIndex['empresa'] ?? 1;
+        $cCiudad = $colIndex['ciudad'] ?? ($colIndex['city'] ?? ($colIndex['canton'] ?? null));
         $cRack = $colIndex['nombrerackorigen'] ?? ($colIndex['rack'] ?? 2);
         $cUbicacion = $colIndex['ubicacion'] ?? ($colIndex['sede'] ?? 3);
         $cArea = $colIndex['area'] ?? 4;

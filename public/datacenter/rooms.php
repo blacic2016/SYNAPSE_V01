@@ -41,11 +41,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($name) || empty($client)) {
             $_SESSION['flash_error'] = "Error: El Nombre del Cuarto y el Cliente son obligatorios.";
         } else {
-            // Verificar duplicados de cuartos
-            $stmtCheck = $pdo->prepare("SELECT id FROM dc_rooms WHERE UPPER(TRIM(client)) = UPPER(TRIM(?)) AND UPPER(TRIM(name)) = UPPER(TRIM(?)) LIMIT 1");
-            $stmtCheck->execute([$client, $name]);
+            // Verificar duplicados de cuartos por cliente, sede y nombre
+            $stmtCheck = $pdo->prepare("SELECT id FROM dc_rooms WHERE UPPER(TRIM(client)) = UPPER(TRIM(?)) AND UPPER(TRIM(COALESCE(location, ''))) = UPPER(TRIM(?)) AND UPPER(TRIM(name)) = UPPER(TRIM(?)) LIMIT 1");
+            $stmtCheck->execute([$client, $location, $name]);
             if ($stmtCheck->fetch()) {
-                $_SESSION['flash_error'] = "No se puede crear el cuarto: Ya existe una sala con el nombre '{$name}' para el cliente '{$client}'.";
+                $_SESSION['flash_error'] = "No se puede crear el cuarto: Ya existe una sala con el nombre '{$name}' en la sede '{$location}' para el cliente '{$client}'.";
             } else {
                 $stmt = $pdo->prepare("INSERT INTO dc_rooms (name, client, city, location, location_detail, width_meters, length_meters, floor_height_meters) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([$name, $client, $city, $location, $location_detail, $width, $length, $floor_height]);
@@ -64,10 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $floor_height = !empty($_POST['floor_height_meters']) ? (float)$_POST['floor_height_meters'] : null;
         
         if ($id > 0 && !empty($name) && !empty($client)) {
-            $stmtCheck = $pdo->prepare("SELECT id FROM dc_rooms WHERE UPPER(TRIM(client)) = UPPER(TRIM(?)) AND UPPER(TRIM(name)) = UPPER(TRIM(?)) AND id != ? LIMIT 1");
-            $stmtCheck->execute([$client, $name, $id]);
+            $stmtCheck = $pdo->prepare("SELECT id FROM dc_rooms WHERE UPPER(TRIM(client)) = UPPER(TRIM(?)) AND UPPER(TRIM(COALESCE(location, ''))) = UPPER(TRIM(?)) AND UPPER(TRIM(name)) = UPPER(TRIM(?)) AND id != ? LIMIT 1");
+            $stmtCheck->execute([$client, $location, $name, $id]);
             if ($stmtCheck->fetch()) {
-                $_SESSION['flash_error'] = "No se puede actualizar: Ya existe otra sala con el nombre '{$name}' para el cliente '{$client}'.";
+                $_SESSION['flash_error'] = "No se puede actualizar: Ya existe otra sala con el nombre '{$name}' en la sede '{$location}' para el cliente '{$client}'.";
             } else {
                 $stmt = $pdo->prepare("UPDATE dc_rooms SET name = ?, client = ?, city = ?, location = ?, location_detail = ?, width_meters = ?, length_meters = ?, floor_height_meters = ? WHERE id = ?");
                 $stmt->execute([$name, $client, $city, $location, $location_detail, $width, $length, $floor_height, $id]);
@@ -108,6 +108,15 @@ $rooms = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $hide_content_header = true;
 require_once __DIR__ . '/../partials/header.php';
 ?>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs4@1.11.5/css/dataTables.bootstrap4.min.css">
+<style>
+    .dataTables_wrapper .dataTables_paginate .page-item.active .page-link {
+        background-color: var(--color-accent, #1E40AF);
+        border-color: var(--color-accent, #1E40AF);
+        color: #ffffff !important;
+    }
+</style>
 
 <div class="container-fluid pt-4">
     <!-- MENSAJES FLASH -->
@@ -161,16 +170,82 @@ require_once __DIR__ . '/../partials/header.php';
         </div>
     </div>
 
+    <!-- TARJETA DE FILTROS ANIDADOS EN CASCADA -->
+    <div class="card border shadow-xs mb-3" style="border-radius: 10px; border-left: 4px solid var(--color-accent) !important; background: var(--bg-surface); border-color: var(--border-grid);">
+        <div class="card-body p-3" style="background: var(--bg-canvas);">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap: 8px;">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                    <span class="badge badge-pill text-white px-2 py-1 font-weight-bold" style="background: var(--sonda-navy, #0F172A); font-size: 0.72rem; letter-spacing: 0.5px;">
+                        <i class="fas fa-sliders-h mr-1" style="color: var(--color-accent);"></i>FILTROS ANIDADOS
+                    </span>
+                    <small class="text-muted font-weight-bold">Filtros dinámicos en cascada: la selección de Ciudad acota las Sedes y Cuartos en tiempo real con paginación máxima de 20.</small>
+                    <span class="badge badge-pill badge-info text-white font-weight-bold ml-1" id="rooms-active-filter-badge" style="display:none; font-size: 0.72rem;">Filtro activo</span>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-xs btn-outline-danger font-weight-bold px-2 py-1 shadow-xs" id="btn-reset-rooms-filters" onclick="resetRoomsFilters()">
+                        <i class="fas fa-undo-alt mr-1"></i> Limpiar Filtros
+                    </button>
+                </div>
+            </div>
+            <div class="row align-items-center" style="row-gap: 10px;">
+                <!-- 1. CIUDAD -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-city text-info mr-1"></i> 1. Ciudad:
+                    </label>
+                    <select id="room-filter-city" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todas las Ciudades</option>
+                    </select>
+                </div>
+
+                <!-- 2. SEDE / UBICACIÓN -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> 2. Sede / Ubicación:
+                    </label>
+                    <select id="room-filter-location" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todas las Sedes</option>
+                    </select>
+                </div>
+
+                <!-- 3. NOMBRE DEL CUARTO -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-door-open text-primary mr-1"></i> 3. Nombre del Cuarto:
+                    </label>
+                    <select id="room-filter-name" class="custom-select custom-select-sm font-weight-bold border-secondary">
+                        <option value="all">Todos los Cuartos</option>
+                    </select>
+                </div>
+
+                <!-- 4. BÚSQUEDA RÁPIDA -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-search text-secondary mr-1"></i> 4. Búsqueda Rápida:
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="room-filter-search" class="form-control font-weight-bold border-secondary" placeholder="Buscar sala, sede, ciudad...">
+                        <div class="input-group-append">
+                            <button class="btn btn-outline-secondary" type="button" onclick="$('#room-filter-search').val('').trigger('input');" title="Limpiar texto">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- TARJETA PRINCIPAL DE CUARTOS -->
     <div class="card card-outline card-primary shadow-xs" style="border-radius: 10px; overflow: hidden; border: 1px solid var(--border-grid);">
         <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
             <div class="font-weight-bold text-dark small">
-                <i class="fas fa-list text-muted mr-1"></i>Salas Registradas (<?php echo count($rooms); ?>)
+                <i class="fas fa-list text-muted mr-1"></i>Salas Registradas (<span id="rooms-visible-count"><?php echo count($rooms); ?></span> de <?php echo count($rooms); ?>)
             </div>
         </div>
 
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-striped table-hover m-0" style="font-size: 0.85rem;">
+        <div class="card-body p-3 table-responsive">
+            <table id="roomsTable" class="table table-striped table-hover table-bordered m-0" style="font-size: 0.85rem; width: 100%;">
                 <thead class="bg-light">
                     <tr>
                         <th style="width: 50px;">ID</th>
@@ -181,7 +256,7 @@ require_once __DIR__ . '/../partials/header.php';
                         <th>Dimensiones Físicas</th>
                         <th>Racks Asignados</th>
                         <th>Cálculo de Baldosas</th>
-                        <th class="text-right pr-4">Acciones</th>
+                        <th class="text-right pr-4 no-sort" style="width: 170px;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -193,27 +268,32 @@ require_once __DIR__ . '/../partials/header.php';
                             $tiles_x = floor($w / $ts);
                             $tiles_y = floor($l / $ts);
                             $total_tiles = $tiles_x * $tiles_y;
+                            $rCity = trim($room['city'] ?: 'No asignada');
+                            $rLoc = trim($room['location'] ?: $room['location_detail'] ?: 'General');
+                            $rName = trim($room['name'] ?: '');
                         ?>
-                            <tr>
+                            <tr data-city="<?php echo htmlspecialchars($rCity, ENT_QUOTES, 'UTF-8'); ?>" 
+                                data-location="<?php echo htmlspecialchars($rLoc, ENT_QUOTES, 'UTF-8'); ?>" 
+                                data-name="<?php echo htmlspecialchars($rName, ENT_QUOTES, 'UTF-8'); ?>">
                                 <td class="font-weight-bold text-muted"><?php echo $room['id']; ?></td>
                                 <td>
                                     <span class="badge badge-pill text-white font-weight-bold" style="background: var(--color-accent); font-size: 0.75rem;">
                                         <i class="fas fa-building mr-1"></i><?php echo htmlspecialchars($room['client'] ?: 'VILASECA'); ?>
                                     </span>
                                 </td>
-                                <td>
-                                    <span class="badge badge-light border text-dark">
-                                        <?php echo htmlspecialchars($room['city'] ?: 'No asignada'); ?>
+                                <td data-search="<?php echo htmlspecialchars($rCity, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <span class="badge badge-light border text-dark font-weight-bold">
+                                        <i class="fas fa-city mr-1 text-info"></i><?php echo htmlspecialchars($rCity); ?>
                                     </span>
                                 </td>
-                                <td>
+                                <td data-search="<?php echo htmlspecialchars($rLoc, ENT_QUOTES, 'UTF-8'); ?>">
                                     <span class="font-weight-bold text-primary">
-                                        <i class="fas fa-map-marker-alt text-danger mr-1"></i><?php echo htmlspecialchars($room['location'] ?: $room['location_detail'] ?: 'General'); ?>
+                                        <i class="fas fa-map-marker-alt text-danger mr-1"></i><?php echo htmlspecialchars($rLoc); ?>
                                     </span>
                                 </td>
-                                <td>
+                                <td data-search="<?php echo htmlspecialchars($rName, ENT_QUOTES, 'UTF-8'); ?>">
                                     <strong class="text-dark" style="font-size: 0.92rem;">
-                                        <i class="fas fa-door-closed text-muted mr-1"></i><?php echo htmlspecialchars($room['name']); ?>
+                                        <i class="fas fa-door-closed text-muted mr-1"></i><?php echo htmlspecialchars($rName); ?>
                                     </strong>
                                 </td>
                                 <td>
@@ -411,6 +491,229 @@ require_once __DIR__ . '/../partials/header.php';
         $("#edit_floor_height").val(room.floor_height_meters || '');
         $("#editRoomModal").modal('show');
     }
+</script>
+
+<!-- DataTables JS & Bootstrap 4 -->
+<script src="https://cdn.jsdelivr.net/npm/datatables.net@1.11.5/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs4@1.11.5/js/dataTables.bootstrap4.min.js"></script>
+
+<script>
+// Datos base de salas para filtrado anidado en cascada
+const ALL_ROOMS = <?php echo json_encode(array_map(function($r) {
+    return [
+        'id' => (int)$r['id'],
+        'city' => trim($r['city'] ?: 'No asignada'),
+        'location' => trim($r['location'] ?: $r['location_detail'] ?: 'General'),
+        'name' => trim($r['name'] ?: '')
+    ];
+}, $rooms), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+let roomsTable = null;
+
+// Filtro personalizado de DataTables para Rooms
+$.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (!settings.nTable || settings.nTable.id !== 'roomsTable') {
+        return true;
+    }
+    const rowNode = settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+    if (!rowNode) return true;
+
+    const $row = $(rowNode);
+    const rowCity = ($row.attr('data-city') || '').trim().toUpperCase();
+    const rowLoc = ($row.attr('data-location') || '').trim().toUpperCase();
+    const rowName = ($row.attr('data-name') || '').trim().toUpperCase();
+
+    const filterCity = ($('#room-filter-city').val() || 'all').trim().toUpperCase();
+    const filterLoc = ($('#room-filter-location').val() || 'all').trim().toUpperCase();
+    const filterName = ($('#room-filter-name').val() || 'all').trim().toUpperCase();
+
+    if (filterCity !== 'ALL' && rowCity !== filterCity) {
+        return false;
+    }
+    if (filterLoc !== 'ALL' && rowLoc !== filterLoc) {
+        return false;
+    }
+    if (filterName !== 'ALL' && rowName !== filterName) {
+        return false;
+    }
+    return true;
+});
+
+$(document).ready(function() {
+    // 1. Inicializar DataTables con máximo 20 por página
+    roomsTable = $('#roomsTable').DataTable({
+        pageLength: 20,
+        lengthMenu: [[10, 20], [10, "20 (Máximo)"]],
+        order: [[4, 'asc']], // Ordenar por Nombre del Cuarto
+        columnDefs: [
+            { targets: 'no-sort', orderable: false, searchable: false }
+        ],
+        dom: "<'row mb-2 align-items-center'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 text-md-right'i>>" +
+             "<'row'<'col-sm-12'tr>>" +
+             "<'row mt-3 align-items-center'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7 d-flex justify-content-md-end'p>>",
+        language: {
+            lengthMenu: "Mostrar _MENU_ salas por página",
+            info: "Mostrando _START_ a _END_ de _TOTAL_ salas",
+            infoEmpty: "Mostrando 0 a 0 de 0 salas",
+            infoFiltered: "(filtrado de un total de _MAX_ salas)",
+            zeroRecords: "<div class='py-4 text-center text-muted'><i class='fas fa-search fa-2x mb-2 text-muted opacity-50 d-block'></i>No se encontraron salas con los filtros seleccionados.</div>",
+            emptyTable: "<div class='py-4 text-center text-muted'><i class='fas fa-door-open fa-2x mb-2 text-muted opacity-50 d-block'></i>No hay salas registradas.</div>",
+            paginate: {
+                first: '<i class="fas fa-angle-double-left"></i>',
+                previous: '<i class="fas fa-chevron-left"></i> Anterior',
+                next: 'Siguiente <i class="fas fa-chevron-right"></i>',
+                last: '<i class="fas fa-angle-double-right"></i>'
+            }
+        },
+        autoWidth: false
+    });
+
+    // 2. Poblar opciones iniciales de los filtros anidados
+    initNestedRoomsFilters();
+
+    // 3. Eventos de los filtros en cascada
+    $('#room-filter-city').on('change', function() {
+        const selectedCity = $(this).val();
+        updateRoomsLocationDropdown(selectedCity);
+        applyRoomsFilters();
+    });
+
+    $('#room-filter-location').on('change', function() {
+        const selectedCity = $('#room-filter-city').val();
+        const selectedLoc = $(this).val();
+        updateRoomsNameDropdown(selectedCity, selectedLoc);
+        applyRoomsFilters();
+    });
+
+    $('#room-filter-name').on('change', function() {
+        applyRoomsFilters();
+    });
+
+    $('#room-filter-search').on('input keyup', function() {
+        applyRoomsFilters();
+    });
+
+    // Contador y badge inicial
+    updateFilterBadgeAndCount();
+});
+
+// Inicializar selects
+function initNestedRoomsFilters() {
+    const citiesMap = new Map();
+    ALL_ROOMS.forEach(r => {
+        const c = (r.city || '').trim();
+        if (c) {
+            const key = c.toUpperCase();
+            if (!citiesMap.has(key)) {
+                citiesMap.set(key, c);
+            }
+        }
+    });
+
+    const citySelect = $('#room-filter-city');
+    citySelect.empty().append($('<option>').val('all').text('Todas las Ciudades (' + citiesMap.size + ')'));
+    Array.from(citiesMap.values()).sort((a,b) => a.localeCompare(b)).forEach(c => {
+        citySelect.append($('<option>').val(c).text(c));
+    });
+
+    updateRoomsLocationDropdown('all');
+}
+
+// Actualizar sedes según la ciudad seleccionada
+function updateRoomsLocationDropdown(city) {
+    const locMap = new Map();
+    const cityUpper = (city || 'all').trim().toUpperCase();
+    ALL_ROOMS.forEach(r => {
+        if (cityUpper === 'ALL' || (r.city && r.city.trim().toUpperCase() === cityUpper)) {
+            const l = (r.location || '').trim();
+            if (l) {
+                const key = l.toUpperCase();
+                if (!locMap.has(key)) {
+                    locMap.set(key, l);
+                }
+            }
+        }
+    });
+
+    const locSelect = $('#room-filter-location');
+    const currentLoc = locSelect.val();
+    locSelect.empty().append($('<option>').val('all').text('Todas las Sedes (' + locMap.size + ')'));
+    Array.from(locMap.values()).sort((a,b) => a.localeCompare(b)).forEach(l => {
+        locSelect.append($('<option>').val(l).text(l));
+    });
+
+    if (currentLoc && locMap.has(currentLoc.toUpperCase())) {
+        locSelect.val(currentLoc);
+    } else {
+        locSelect.val('all');
+    }
+
+    updateRoomsNameDropdown(city, locSelect.val());
+}
+
+// Actualizar nombres de cuartos según ciudad y sede
+function updateRoomsNameDropdown(city, location) {
+    const nameMap = new Map();
+    const cityUpper = (city || 'all').trim().toUpperCase();
+    const locUpper = (location || 'all').trim().toUpperCase();
+    ALL_ROOMS.forEach(r => {
+        const matchCity = (cityUpper === 'ALL' || (r.city && r.city.trim().toUpperCase() === cityUpper));
+        const matchLoc = (locUpper === 'ALL' || (r.location && r.location.trim().toUpperCase() === locUpper));
+        if (matchCity && matchLoc && r.name) {
+            const n = r.name.trim();
+            const key = n.toUpperCase();
+            if (!nameMap.has(key)) {
+                nameMap.set(key, n);
+            }
+        }
+    });
+
+    const nameSelect = $('#room-filter-name');
+    const currentName = nameSelect.val();
+    nameSelect.empty().append($('<option>').val('all').text('Todos los Cuartos (' + nameMap.size + ')'));
+    Array.from(nameMap.values()).sort((a,b) => a.localeCompare(b)).forEach(n => {
+        nameSelect.append($('<option>').val(n).text(n));
+    });
+
+    if (currentName && nameMap.has(currentName.toUpperCase())) {
+        nameSelect.val(currentName);
+    } else {
+        nameSelect.val('all');
+    }
+}
+
+// Aplicar filtros a DataTables
+function applyRoomsFilters() {
+    if (!roomsTable) return;
+
+    const searchVal = $('#room-filter-search').val().trim();
+    roomsTable.search(searchVal);
+    roomsTable.draw();
+
+    updateFilterBadgeAndCount();
+}
+
+function updateFilterBadgeAndCount() {
+    if (!roomsTable) return;
+    const cityVal = $('#room-filter-city').val();
+    const locVal = $('#room-filter-location').val();
+    const nameVal = $('#room-filter-name').val();
+    const searchVal = $('#room-filter-search').val().trim();
+
+    const isFiltered = (cityVal !== 'all' || locVal !== 'all' || nameVal !== 'all' || searchVal !== '');
+    $('#rooms-active-filter-badge').toggle(isFiltered);
+
+    const info = roomsTable.page.info();
+    $('#rooms-visible-count').text(info.recordsDisplay);
+}
+
+// Limpiar todos los filtros
+function resetRoomsFilters() {
+    $('#room-filter-city').val('all');
+    updateRoomsLocationDropdown('all');
+    $('#room-filter-search').val('');
+    applyRoomsFilters();
+}
 </script>
 
 <?php require_once __DIR__ . '/../partials/footer.php'; ?>

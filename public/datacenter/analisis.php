@@ -23,17 +23,45 @@ if (empty($client_filter) && !has_role('SUPER_ADMIN') && has_module_access('vila
     $client_filter = 'VILASECA';
 }
 
-// 1. Obtener lista de cuartos filtrados por cliente
-$roomsQuery = "SELECT id, name FROM dc_rooms WHERE 1=1";
+// 1. Obtener lista de cuartos filtrados por cliente (con Ciudad inferida desde dc_rooms, dc_racks o Localidad)
+$roomsQuery = "
+    SELECT r.id, r.name,
+           COALESCE(
+               NULLIF(TRIM(r.city), ''),
+               (SELECT NULLIF(TRIM(rk.city), '') FROM dc_racks rk WHERE rk.room_id = r.id AND TRIM(COALESCE(rk.city, '')) != '' LIMIT 1),
+               ''
+           ) AS city,
+           COALESCE(NULLIF(TRIM(r.location), ''), 'Sin Localidad') AS location
+    FROM dc_rooms r
+    WHERE 1=1
+";
 $roomsParams = [];
 if (!empty($client_filter)) {
-    $roomsQuery .= " AND (UPPER(client) = UPPER(?) OR client IS NULL OR client = '')";
-    $roomsParams[] = $client_filter;
+    $roomsQuery .= " AND (UPPER(r.client) LIKE UPPER(?) OR r.client IS NULL OR r.client = '')";
+    $roomsParams[] = '%' . $client_filter . '%';
 }
-$roomsQuery .= " ORDER BY name ASC";
+$roomsQuery .= " ORDER BY city ASC, location ASC, r.name ASC";
 $stmtRooms = $pdo->prepare($roomsQuery);
 $stmtRooms->execute($roomsParams);
 $rooms = $stmtRooms->fetchAll(PDO::FETCH_ASSOC);
+foreach ($rooms as &$rmRow) {
+    if (trim((string)$rmRow['city']) === '') {
+        $uLoc = mb_strtoupper((string)$rmRow['location'] . ' ' . (string)$rmRow['name'], 'UTF-8');
+        if (strpos($uLoc, 'DAULE') !== false) $rmRow['city'] = 'Daule';
+        elseif (strpos($uLoc, 'QUITO') !== false || strpos($uLoc, 'AMAGUA') !== false) $rmRow['city'] = 'Quito';
+        elseif (strpos($uLoc, 'MANTA') !== false) $rmRow['city'] = 'Manta';
+        elseif (strpos($uLoc, 'BABAHOYO') !== false) $rmRow['city'] = 'Babahoyo';
+        elseif (strpos($uLoc, 'PEDRO CARBO') !== false || strpos($uLoc, 'SABANILLA') !== false) $rmRow['city'] = 'Pedro Carbo';
+        elseif (strpos($uLoc, 'CUENCA') !== false) $rmRow['city'] = 'Cuenca';
+        elseif (strpos($uLoc, 'AMBATO') !== false) $rmRow['city'] = 'Ambato';
+        elseif (strpos($uLoc, 'MACHALA') !== false) $rmRow['city'] = 'Machala';
+        elseif (strpos($uLoc, 'DURAN') !== false || strpos($uLoc, 'DURÁN') !== false) $rmRow['city'] = 'Durán';
+        elseif (strpos($uLoc, 'MILAGRO') !== false) $rmRow['city'] = 'Milagro';
+        elseif (strpos($uLoc, 'GUAYAQUIL') !== false || strpos($uLoc, 'GYE') !== false) $rmRow['city'] = 'Guayaquil';
+        else $rmRow['city'] = 'Guayaquil';
+    }
+}
+unset($rmRow);
 
 // 2. Determinar cuarto seleccionado
 $room_id = (int)($_GET['room_id'] ?? ($rooms[0]['id'] ?? 0));
@@ -229,6 +257,7 @@ if ($room_id > 0) {
 }
 
 $page_title = 'Análisis de Disponibilidad';
+$hide_content_header = true;
 require_once __DIR__ . '/../partials/header.php';
 ?>
 
@@ -418,39 +447,77 @@ require_once __DIR__ . '/../partials/header.php';
             <a href="viewer_3d.php<?php echo ($room_id ? '?room_id=' . $room_id : '') . ($client_filter ? ($room_id ? '&' : '?') . 'cliente=' . urlencode($client_filter) : ''); ?>" class="btn btn-info btn-sm font-weight-bold shadow-sm">
                 <i class="fas fa-cube mr-1"></i>3DViewer
             </a>
-
-            <!-- Room Selection Form -->
-            <form method="get" class="d-flex align-items-center mb-0">
-                <?php if (!empty($client_filter)): ?>
-                    <input type="hidden" name="cliente" value="<?php echo htmlspecialchars($client_filter); ?>">
-                <?php endif; ?>
-                <label class="mr-2 font-weight-bold text-secondary mb-0">Cuarto:</label>
-                <select name="room_id" class="form-control form-control-sm" style="width: 170px; border-radius: 20px;" onchange="this.form.submit()">
-                    <?php if (empty($rooms)): ?>
-                        <option value="0">-- Sin cuartos registrados --</option>
-                    <?php else: ?>
-                        <?php foreach($rooms as $r): ?>
-                            <option value="<?php echo $r['id']; ?>" <?php echo $r['id'] == $room_id ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($r['name']); ?>
-                            </option>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </select>
-            </form>
-
-            <?php if ($room && !empty($racks)): ?>
-                <div class="d-flex align-items-center">
-                    <label class="mr-2 font-weight-bold text-secondary mb-0">Gabinete:</label>
-                    <select id="rack-selector" class="form-control form-control-sm" style="width: 170px; border-radius: 20px;" onchange="if(this.value) selectRack(this.value)">
-                        <option value="">-- Seleccionar --</option>
-                        <?php foreach($racks as $r): ?>
-                            <option value="<?php echo $r['id']; ?>"><?php echo htmlspecialchars($r['name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php endif; ?>
         </div>
     </div>
+
+    <!-- BARRA DE FILTROS ANIDADOS DEBAJO DEL TÍTULO: CIUDAD -> LOCALIDAD -> CUARTO -> GABINETE -->
+    <div class="card border shadow-xs mb-3 p-3" id="an_filters_bar" style="border-radius: 12px;">
+        <div class="row align-items-end" style="row-gap: 8px;">
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-city text-primary mr-1"></i>1. Ciudad</label>
+                <select id="an_city" class="form-control form-control-sm" onchange="anOnCityChange()"></select>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Localidad / Sede</label>
+                <select id="an_location" class="form-control form-control-sm" onchange="anOnLocationChange()"></select>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-door-open text-info mr-1"></i>3. Cuarto / Sala</label>
+                <select id="an_room" class="form-control form-control-sm" onchange="anOnRoomChange()"></select>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-server text-success mr-1"></i>4. Gabinete / Rack</label>
+                <select id="rack-selector" class="form-control form-control-sm" onchange="if(this.value) selectRack(this.value)">
+                    <option value="">-- Todos / Seleccionar --</option>
+                    <?php foreach($racks as $r): ?>
+                        <option value="<?php echo $r['id']; ?>"><?php echo htmlspecialchars($r['name']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+    </div>
+    <script>
+    const AN_ROOMS = <?php echo json_encode($rooms, JSON_UNESCAPED_UNICODE); ?>;
+    const AN_CUR_ROOM_ID = <?php echo (int)$room_id; ?>;
+    const AN_CLIENT = <?php echo json_encode($client_filter); ?>;
+
+    function anInitFilters() {
+        const cur = AN_ROOMS.find(r => Number(r.id) === AN_CUR_ROOM_ID) || AN_ROOMS[0];
+        if (!cur) return;
+        const selCity = document.getElementById('an_city');
+        const cities = Array.from(new Set(AN_ROOMS.map(r => r.city))).sort();
+        selCity.innerHTML = cities.map(c => `<option value="${c}" ${c === cur.city ? 'selected' : ''}>${c}</option>`).join('');
+        anFillLocations(cur.city, cur.location, cur.id);
+    }
+    function anFillLocations(city, preLoc, preRoomId) {
+        const selLoc = document.getElementById('an_location');
+        const locs = Array.from(new Set(AN_ROOMS.filter(r => r.city === city).map(r => r.location))).sort();
+        const chosenLoc = (preLoc && locs.includes(preLoc)) ? preLoc : (locs[0] || '');
+        selLoc.innerHTML = locs.map(l => `<option value="${l}" ${l === chosenLoc ? 'selected' : ''}>${l}</option>`).join('');
+        anFillRooms(city, chosenLoc, preRoomId);
+    }
+    function anFillRooms(city, loc, preRoomId) {
+        const selRoom = document.getElementById('an_room');
+        const list = AN_ROOMS.filter(r => r.city === city && r.location === loc);
+        selRoom.innerHTML = list.map(r => `<option value="${r.id}" ${Number(r.id) === Number(preRoomId) ? 'selected' : ''}>${r.name}</option>`).join('');
+    }
+    function anOnCityChange() {
+        anFillLocations(document.getElementById('an_city').value, null, null);
+        anOnRoomChange();
+    }
+    function anOnLocationChange() {
+        anFillRooms(document.getElementById('an_city').value, document.getElementById('an_location').value, null);
+        anOnRoomChange();
+    }
+    function anOnRoomChange() {
+        const rid = document.getElementById('an_room').value;
+        if (rid && Number(rid) !== AN_CUR_ROOM_ID) {
+            const cli = AN_CLIENT ? '&cliente=' + encodeURIComponent(AN_CLIENT) : '';
+            window.location.href = 'analisis.php?room_id=' + encodeURIComponent(rid) + cli;
+        }
+    }
+    document.addEventListener('DOMContentLoaded', anInitFilters);
+    </script>
 
     <?php if (!$room): ?>
         <div class="alert alert-info py-4 text-center shadow-sm animate__animated animate__fadeIn">
