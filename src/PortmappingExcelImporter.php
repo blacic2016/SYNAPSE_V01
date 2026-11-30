@@ -26,17 +26,65 @@ class PortmappingExcelImporter
     }
 
     /**
+     * Normaliza textos geográficos / catálogo: recorta espacios, colapsa espacios múltiples y convierte a MAYÚSCULAS.
+     */
+    public static function normalizeGeoText(?string $val, string $fallback = ''): string
+    {
+        $clean = preg_replace('/\s+/u', ' ', trim((string)($val ?? '')));
+        if ($clean === '' || $clean === '-' || strtoupper($clean) === 'N/A') {
+            return $fallback;
+        }
+        return mb_strtoupper($clean, 'UTF-8');
+    }
+
+    /**
+     * Normaliza nombres de cuarto / área (incluye DATA CENTER -> DATACENTER).
+     */
+    public static function normalizeAreaName(?string $val, string $fallback = 'GENERAL'): string
+    {
+        $norm = self::normalizeGeoText($val, $fallback);
+        if ($norm === 'DATA CENTER') {
+            return 'DATACENTER';
+        }
+        return $norm;
+    }
+
+    /**
+     * Resuelve la ciudad oficial desde el catálogo maestro dc_rooms por localidad;
+     * si no existe aún en dc_rooms, normaliza la ciudad del Excel o la infiere por localidad.
+     */
+    public static function resolveOfficialCity(PDO $pdo, string $location, string $rawCity = ''): string
+    {
+        $normLoc = self::normalizeGeoText($location);
+        if ($normLoc !== '') {
+            try {
+                $stmt = $pdo->prepare("SELECT TRIM(city) FROM dc_rooms WHERE UPPER(TRIM(location)) = ? AND city IS NOT NULL AND TRIM(city) != '' LIMIT 1");
+                $stmt->execute([$normLoc]);
+                $dbCity = $stmt->fetchColumn();
+                if ($dbCity) {
+                    return self::normalizeGeoText((string)$dbCity);
+                }
+            } catch (Exception $e) {}
+        }
+        $normRaw = self::normalizeGeoText($rawCity);
+        if ($normRaw !== '') {
+            return $normRaw;
+        }
+        return self::inferCityFromLocation($normLoc);
+    }
+
+    /**
      * Infiere la ciudad a partir de la sede o ubicación física si no se especifica explícitamente en el Excel
      */
     public static function inferCityFromLocation(string $loc): string
     {
-        $u = mb_strtoupper(trim($loc), 'UTF-8');
-        if (strpos($u, 'QUITO') !== false || strpos($u, 'AMAGUA') !== false) return 'Quito';
-        if (strpos($u, 'MANTA') !== false) return 'Manta';
-        if (strpos($u, 'BABAHOYO') !== false) return 'Babahoyo';
-        if (strpos($u, 'DAULE') !== false) return 'Daule';
-        if (strpos($u, 'SABANILLA') !== false || strpos($u, 'PEDRO CARBO') !== false) return 'Pedro Carbo';
-        return 'Guayaquil';
+        $u = self::normalizeGeoText($loc);
+        if (strpos($u, 'QUITO') !== false || strpos($u, 'AMAGUA') !== false) return 'QUITO';
+        if (strpos($u, 'MANTA') !== false) return 'MANTA';
+        if (strpos($u, 'BABAHOYO') !== false) return 'BABAHOYO';
+        if (strpos($u, 'DAULE') !== false) return 'DAULE';
+        if (strpos($u, 'SABANILLA') !== false || strpos($u, 'PEDRO CARBO') !== false) return 'PEDRO CARBO';
+        return 'GUAYAQUIL';
     }
 
     /**
@@ -165,28 +213,35 @@ class PortmappingExcelImporter
                 }
             }
 
-            // 5. Consolidación de metadatos
-            $client = $parsedPortData['client'] ?: ($parsedRackData['client'] ?: 'VILASECA');
+            // 5. Consolidación y normalización estricta de metadatos (MAYÚSCULAS, sin espacios extra, alineado con dc_rooms)
+            $client = self::normalizeGeoText($parsedPortData['client'] ?: ($parsedRackData['client'] ?: 'VILASECA'), 'VILASECA');
             if (stripos($client, 'VILASECA') !== false) {
                 $client = 'VILASECA';
             }
-            $location = $parsedPortData['location'] ?: ($parsedRackData['location'] ?: 'GENERAL');
-            $city = !empty($parsedPortData['city']) ? $parsedPortData['city'] : (!empty($parsedRackData['city']) ? $parsedRackData['city'] : self::inferCityFromLocation($location));
-            $area = $parsedPortData['area'] ?: ($parsedRackData['area'] ?: 'GENERAL');
-            $rackName = $parsedPortData['rack_name'] ?: ($parsedRackData['rack_name'] ?: 'RACK 01');
+            $location = self::normalizeGeoText($parsedPortData['location'] ?: ($parsedRackData['location'] ?: 'GENERAL'), 'GENERAL');
+            $rawCity = !empty($parsedPortData['city']) ? $parsedPortData['city'] : (!empty($parsedRackData['city']) ? $parsedRackData['city'] : '');
+            $city = self::resolveOfficialCity($pdo, $location, $rawCity);
+            $area = self::normalizeAreaName($parsedPortData['area'] ?: ($parsedRackData['area'] ?: 'GENERAL'), 'GENERAL');
+            $rackName = self::normalizeGeoText($parsedPortData['rack_name'] ?: ($parsedRackData['rack_name'] ?: 'RACK 01'), 'RACK 01');
 
             // 6. Detección Inteligente de Duplicados en Base de Datos (Soporte individual y bulk)
             $hasAnyDuplicate = false;
             $duplicateDetails = [];
             foreach ($parsedPortData['devices'] as &$devItem) {
-                $devClient = $devItem['client'] ?: $client;
+                $devClient = self::normalizeGeoText($devItem['client'] ?: $client, $client);
                 if (stripos($devClient, 'VILASECA') !== false) $devClient = 'VILASECA';
-                $devLoc = $devItem['location'] ?: $location;
-                $devCity = !empty($devItem['city']) ? $devItem['city'] : (!empty($devItem['ciudad']) ? $devItem['ciudad'] : $city);
+                $devLoc = self::normalizeGeoText($devItem['location'] ?: $location, $location);
+                $devRawCity = !empty($devItem['city']) ? $devItem['city'] : (!empty($devItem['ciudad']) ? $devItem['ciudad'] : $city);
+                $devCity = self::resolveOfficialCity($pdo, $devLoc, $devRawCity);
+                $devArea = self::normalizeAreaName($devItem['area'] ?: $area, $area);
+                $devRack = self::normalizeGeoText($devItem['rack_name'] ?: $rackName, $rackName);
+
+                $devItem['client'] = $devClient;
+                $devItem['location'] = $devLoc;
                 $devItem['city'] = $devCity;
                 $devItem['ciudad'] = $devCity;
-                $devArea = $devItem['area'] ?: $area;
-                $devRack = $devItem['rack_name'] ?: $rackName;
+                $devItem['area'] = $devArea;
+                $devItem['rack_name'] = $devRack;
 
                 $dup = self::checkDeviceDuplicate($pdo, $devClient, $devLoc, $devArea, $devRack, $devItem['serial'], $devItem['device_name'], (int)($devItem['ur'] ?? 0));
                 $devItem['is_duplicate'] = !empty($dup);

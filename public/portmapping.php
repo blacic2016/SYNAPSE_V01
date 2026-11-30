@@ -2582,6 +2582,42 @@ body.dark-mode {
 <!-- ========================================================================= -->
 <!-- MODAL: IMPORTAR PORTMAPPING & RACK DESDE ARCHIVO EXCEL                   -->
 <!-- ========================================================================= -->
+<!-- MODAL DE IMPORTACIÓN EXCEL PARA PORTMAPPING & RACKS -->
+<style>
+  #modal_import_excel_portmapping .modal-content {
+    background: var(--sp-surface, var(--surface-card, #ffffff)) !important;
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+    border: 1px solid var(--sp-border, var(--border-color, #cbd5e1)) !important;
+  }
+  #modal_import_excel_portmapping .modal-body,
+  #modal_import_excel_portmapping .modal-footer,
+  #modal_import_excel_portmapping .bg-light,
+  #modal_import_excel_portmapping .bg-white,
+  #modal_import_excel_portmapping .card {
+    background: var(--sp-surface-2, var(--surface-card, #f8fafc)) !important;
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+    border-color: var(--sp-border, var(--border-color, #cbd5e1)) !important;
+  }
+  #modal_import_excel_portmapping .text-dark,
+  #modal_import_excel_portmapping .text-navy,
+  #modal_import_excel_portmapping label,
+  #modal_import_excel_portmapping h5,
+  #modal_import_excel_portmapping h6 {
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+  }
+  #modal_import_excel_portmapping .text-muted {
+    color: var(--sp-text-muted, #64748b) !important;
+  }
+  #modal_import_excel_portmapping .table {
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+  }
+  #modal_import_excel_portmapping .form-control,
+  #modal_import_excel_portmapping .custom-select {
+    background: var(--sp-surface, #ffffff) !important;
+    color: var(--sp-text, #0f172a) !important;
+    border-color: var(--sp-border, #cbd5e1) !important;
+  }
+</style>
 <div class="modal fade" id="modal_import_excel_portmapping" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
     <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
         <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: none; box-shadow: 0 15px 35px rgba(16,27,49,0.25);">

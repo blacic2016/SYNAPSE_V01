@@ -393,6 +393,30 @@ body.dark-mode {
     height: 10px;
     border-radius: 2px;
 }
+
+/* Adaptación completa a temas (Claro, Oscuro, Espacial) */
+.ac-theme-bar,
+body[data-theme] .card-body.bg-light,
+body[data-theme] .card-body.bg-white,
+body[data-theme] .modal-footer.bg-light {
+    background: var(--sp-surface, var(--surface-card, #ffffff)) !important;
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+    border-color: var(--sp-border, var(--border-color, #e2e8f0)) !important;
+}
+.ac-theme-label,
+body[data-theme] .ac-theme-bar label,
+body[data-theme] .card-body .text-dark,
+body[data-theme] .card-body .text-navy,
+body[data-theme] .modal-body .text-navy,
+body[data-theme] .modal-body .text-dark {
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+}
+body[data-theme] .ac-theme-bar .form-control,
+body[data-theme] .ac-theme-bar .custom-select {
+    background-color: var(--sp-surface-2, var(--surface-input, #f8fafc)) !important;
+    color: var(--sp-text, var(--text-primary, #0f172a)) !important;
+    border-color: var(--sp-border, var(--border-color, #cbd5e1)) !important;
+}
 </style>
 
 <div class="container-fluid py-3">
@@ -432,23 +456,33 @@ body.dark-mode {
             </div>
         </div>
 
-        <!-- CONTROLES Y FILTROS TÉCNICOS -->
-        <div class="card-body bg-light border-bottom py-3">
+        <!-- CONTROLES Y FILTROS TÉCNICOS (CASCADA: CIUDAD -> LOCALIDAD -> EQUIPO) -->
+        <div class="card-body border-bottom py-3 ac-theme-bar">
             <div class="row align-items-end" style="row-gap: 12px;">
-                <!-- UBICACIÓN -->
+                <!-- CIUDAD -->
                 <div class="col-md-2 col-lg-2">
-                    <label class="font-weight-bold text-dark small mb-1">
-                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>Ubicación:
+                    <label class="font-weight-bold small mb-1 ac-theme-label">
+                        <i class="fas fa-city text-primary mr-1"></i>1. Ciudad:
+                    </label>
+                    <select id="sel_city" class="form-control form-control-sm font-weight-bold" onchange="onCityChange()">
+                        <option value="">-- Todas las Ciudades --</option>
+                    </select>
+                </div>
+
+                <!-- LOCALIDAD / UBICACIÓN -->
+                <div class="col-md-2 col-lg-2">
+                    <label class="font-weight-bold small mb-1 ac-theme-label">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Localidad:
                     </label>
                     <select id="sel_location" class="form-control form-control-sm font-weight-bold" onchange="onLocationChange()">
-                        <option value="">-- Cargar Ubicaciones... --</option>
+                        <option value="">-- Todas las Localidades --</option>
                     </select>
                 </div>
 
                 <!-- EQUIPO ESPECÍFICO -->
                 <div class="col-md-2 col-lg-2">
-                    <label class="font-weight-bold text-dark small mb-1">
-                        <i class="fas fa-server text-primary mr-1"></i>Aislar Equipo:
+                    <label class="font-weight-bold small mb-1 ac-theme-label">
+                        <i class="fas fa-server text-info mr-1"></i>3. Aislar Equipo:
                     </label>
                     <select id="sel_device" class="form-control form-control-sm font-weight-bold" onchange="runConnectionAnalysis()">
                         <option value="">-- Ver Toda la Red --</option>
@@ -755,44 +789,79 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 300);
 });
 
-// 1. Cargar filtros de Ubicación y Equipos
+// 1. Cargar filtros en cascada: Ciudad -> Localidad -> Equipos
+let rawCitiesList = [];
+
 async function loadAnalysisFilters() {
     try {
         const resp = await fetch(`api_portmapping.php?action=get_analysis_filters&client=${encodeURIComponent(CLIENT_FILTER)}`);
         const res = await resp.json();
         if (res.success) {
+            rawCitiesList = res.cities || [];
             rawLocationsList = res.locations || [];
             rawDevicesList = res.devices || [];
 
-            const locSelect = document.getElementById('sel_location');
-            locSelect.innerHTML = '<option value="">-- Todas las Ubicaciones --</option>';
-            rawLocationsList.forEach(loc => {
-                const opt = document.createElement('option');
-                opt.value = loc;
-                opt.textContent = loc;
-                locSelect.appendChild(opt);
-            });
+            const citySelect = document.getElementById('sel_city');
+            if (citySelect) {
+                const citySet = new Set(rawCitiesList.map(c => String(c || '').trim()).filter(Boolean));
+                rawDevicesList.forEach(d => { if (d.ciudad) citySet.add(String(d.ciudad).trim()); });
+                const sortedCities = Array.from(citySet).sort((a, b) => a.localeCompare(b, 'es'));
+                citySelect.innerHTML = `<option value="">-- Todas las Ciudades (${sortedCities.length}) --</option>` +
+                    sortedCities.map(c => `<option value="${c}">${c}</option>`).join('');
+            }
 
-            updateDeviceDropdown('');
+            updateLocationDropdown('');
+            updateDeviceDropdown('', '');
         }
     } catch (e) {
         console.error("Error cargando filtros:", e);
     }
 }
 
-function onLocationChange() {
-    const loc = document.getElementById('sel_location').value;
-    updateDeviceDropdown(loc);
+function updateLocationDropdown(selectedCity) {
+    const locSelect = document.getElementById('sel_location');
+    if (!locSelect) return;
+    let locs = [];
+    if (selectedCity && selectedCity.trim() !== '') {
+        const set = new Set();
+        rawDevicesList.forEach(d => {
+            if (String(d.ciudad || '').trim().toUpperCase() === selectedCity.trim().toUpperCase() && d.location) {
+                set.add(String(d.location).trim());
+            }
+        });
+        locs = Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+    } else {
+        locs = Array.from(new Set(rawLocationsList.map(l => String(l || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
+    }
+    locSelect.innerHTML = `<option value="">-- Todas las Localidades (${locs.length}) --</option>` +
+        locs.map(l => `<option value="${l}">${l}</option>`).join('');
+}
+
+function onCityChange() {
+    const city = document.getElementById('sel_city')?.value || '';
+    updateLocationDropdown(city);
+    updateDeviceDropdown(city, '');
     runConnectionAnalysis();
 }
 
-function updateDeviceDropdown(selectedLoc) {
+function onLocationChange() {
+    const city = document.getElementById('sel_city')?.value || '';
+    const loc = document.getElementById('sel_location')?.value || '';
+    updateDeviceDropdown(city, loc);
+    runConnectionAnalysis();
+}
+
+function updateDeviceDropdown(selectedCity, selectedLoc) {
     const devSelect = document.getElementById('sel_device');
-    devSelect.innerHTML = '<option value="">-- Todos los equipos de la ubicación --</option>';
+    if (!devSelect) return;
+    devSelect.innerHTML = '<option value="">-- Todos los equipos --</option>';
 
     let filteredDevs = rawDevicesList;
+    if (selectedCity && selectedCity.trim() !== '') {
+        filteredDevs = filteredDevs.filter(d => String(d.ciudad || '').trim().toUpperCase() === selectedCity.trim().toUpperCase());
+    }
     if (selectedLoc && selectedLoc.trim() !== '') {
-        filteredDevs = rawDevicesList.filter(d => d.location === selectedLoc);
+        filteredDevs = filteredDevs.filter(d => String(d.location || '').trim() === selectedLoc.trim());
     }
 
     filteredDevs.forEach(dev => {
@@ -804,8 +873,11 @@ function updateDeviceDropdown(selectedLoc) {
 }
 
 function resetFilters() {
+    const citySel = document.getElementById('sel_city');
+    if (citySel) citySel.value = '';
+    updateLocationDropdown('');
     document.getElementById('sel_location').value = '';
-    updateDeviceDropdown('');
+    updateDeviceDropdown('', '');
     document.getElementById('sel_layout').value = 'hierarchical_ud';
     currentLayout = 'hierarchical_ud';
     const selSt = document.getElementById('sel_stencil_style');
