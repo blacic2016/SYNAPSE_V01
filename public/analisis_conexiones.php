@@ -498,6 +498,8 @@ body[data-theme] .ac-theme-bar .custom-select {
                         <option value="hierarchical_ud">📐 Jerárquico Visio</option>
                         <option value="hierarchical_lr">➡️ Horizontal (LR)</option>
                         <option value="free_stabilized">🕸️ Topología Libre</option>
+                        <option value="svg_vector_physical">🗺️ Vectorial SVG Físico (Informe SONDA)</option>
+                        <option value="svg_vector_logical">🔀 Vectorial SVG Lógico VLANs (Informe SONDA)</option>
                     </select>
                 </div>
 
@@ -919,14 +921,15 @@ function toggleStencilStyle() {
 
 // 2. Consulta y Obtención de Datos de Red
 async function runConnectionAnalysis() {
-    const locVal = document.getElementById('sel_location').value;
-    const devVal = document.getElementById('sel_device').value;
+    const cityVal = document.getElementById('sel_city')?.value || '';
+    const locVal = document.getElementById('sel_location')?.value || '';
+    const devVal = document.getElementById('sel_device')?.value || '';
 
     const container = document.getElementById('network_canvas');
     container.innerHTML = '<div class="d-flex h-100 justify-content-center align-items-center text-white"><i class="fas fa-spinner fa-spin fa-2x mr-3 text-cyan"></i> Generando Visio Blueprint de Red...</div>';
 
     try {
-        const url = `api_portmapping.php?action=get_connection_graph&client=${encodeURIComponent(CLIENT_FILTER)}&location=${encodeURIComponent(locVal)}&device_name=${encodeURIComponent(devVal)}`;
+        const url = `api_portmapping.php?action=get_connection_graph&client=${encodeURIComponent(CLIENT_FILTER)}&ciudad=${encodeURIComponent(cityVal)}&location=${encodeURIComponent(locVal)}&device_name=${encodeURIComponent(devVal)}`;
         const resp = await fetch(url);
         const res = await resp.json();
 
@@ -1412,6 +1415,13 @@ function renderVisioNetwork() {
 
     const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
     const filteredEdges = rawEdgesData.filter(e => visibleNodeIds.has(e.from) && visibleNodeIds.has(e.to));
+
+    // Modo Vectorial SVG del Informe SONDA (Físico o Lógico VLANs)
+    if (currentLayout === 'svg_vector_physical' || currentLayout === 'svg_vector_logical') {
+        if (network) { try { network.destroy(); } catch (e) {} network = null; }
+        renderVectorSvgTopology(container, filteredNodes, filteredEdges, currentLayout === 'svg_vector_logical');
+        return;
+    }
 
     // Crear DataSet de Nodos
     const visNodes = filteredNodes.map(n => {
@@ -1922,6 +1932,139 @@ function togglePhysicsLock() {
     }
 }
 
+function renderVectorSvgTopology(container, nodesData, edgesData, isLogical) {
+    if (!container) return;
+    if (!nodesData || !nodesData.length) {
+        container.innerHTML = '<div class="d-flex h-100 justify-content-center align-items-center text-muted">Sin equipos para graficar en vista vectorial.</div>';
+        return;
+    }
+    const svgEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const isDark = (typeof currentTheme !== 'undefined') ? (currentTheme !== 'theme-light') : (document.body.getAttribute('data-theme') === 'dark' || document.body.getAttribute('data-theme') === 'spatial');
+
+    const bgCanvas  = isDark ? '#0b1220' : '#f8fafc';
+    const gridStroke= isDark ? '#1e293b' : '#e2e8f0';
+    const hdrBg     = isDark ? '#0f172a' : '#ffffff';
+    const hdrStroke = isDark ? '#334155' : '#cbd5e1';
+    const cardBg    = isDark ? '#111827' : '#ffffff';
+    const cardStroke= isDark ? '#334155' : '#cbd5e1';
+    const txtMain   = isDark ? '#f1f5f9' : '#0f172a';
+    const txtSub    = isDark ? '#94a3b8' : '#475569';
+    const pillBg    = isDark ? '#0f172a' : '#ffffff';
+
+    const W = 1280;
+    const totalNodes = nodesData.length;
+    const cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(totalNodes * 1.4))));
+    const rows = Math.ceil(totalNodes / cols);
+    const cardW = 220;
+    const cardH = 104;
+    const gapX = 36;
+    const gapY = 58;
+    const TOP_Y = 76;
+    const H = Math.max(580, TOP_Y + rows * (cardH + gapY) + 40);
+
+    const posMap = {};
+    nodesData.forEach((n, idx) => {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        const rowCount = Math.min(cols, totalNodes - r * cols);
+        const rowWidth = rowCount * cardW + (rowCount - 1) * gapX;
+        const startX = Math.max(24, (W - rowWidth) / 2);
+        const x = startX + c * (cardW + gapX);
+        const y = TOP_Y + r * (cardH + gapY);
+        posMap[n.id] = { x, y, w: cardW, h: cardH, cx: x + cardW / 2, cy: y + cardH / 2, node: n };
+    });
+
+    const typeColor = (n) => {
+        const t = String(n.type || n.device_type || '').toUpperCase();
+        if (t.includes('FIREWALL')) return '#dc2626';
+        if (t.includes('ROUTER')) return '#7c3aed';
+        if (t.includes('SERVIDOR') || t.includes('SERVER')) return '#0f766e';
+        if (t.includes('PATCH') || t.includes('ODF')) return '#d97706';
+        return '#0284c7';
+    };
+    const vlanPalette = ['#0284c7', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+
+    let edgesSvg = '';
+    (edgesData || []).forEach((e, idx) => {
+        const p1 = posMap[e.from];
+        const p2 = posMap[e.to];
+        if (!p1 || !p2) return;
+        const isFiber = Boolean(e.is_fiber || (e.type && String(e.type).toLowerCase().includes('fib')) || (e.label && String(e.label).toLowerCase().includes('fib')));
+        const strokeCol = isLogical ? vlanPalette[idx % vlanPalette.length] : (isFiber ? '#ea580c' : '#0284c7');
+        const strokeW = (e.count && e.count > 1) ? 3.5 : 2.2;
+        const x1 = p1.cx, y1 = p1.cy, x2 = p2.cx, y2 = p2.cy;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const curveOff = Math.abs(y2 - y1) < 25 ? -36 : 0;
+        const cx = mx, cy = my + curveOff;
+
+        edgesSvg += `<path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-opacity="0.88" ${isLogical ? 'stroke-dasharray="6 3"' : ''}/>`;
+        const lbl = isLogical
+            ? (e.vlan ? `VLAN ${e.vlan}` : (e.count > 1 ? `Trunk 802.1Q (${e.count}x)` : 'Trunk 802.1Q'))
+            : (e.label ? String(e.label).slice(0, 22) : (e.count > 1 ? `${e.count}x ${isFiber ? 'Fibra' : 'Enlaces'}` : (isFiber ? 'Fibra' : 'Enlace')));
+        if (lbl) {
+            const lx = (x1 + 2 * cx + x2) / 4;
+            const ly = (y1 + 2 * cy + y2) / 4;
+            const pillW = Math.max(66, lbl.length * 6.4 + 14);
+            edgesSvg += `<g transform="translate(${lx - pillW / 2}, ${ly - 10})">
+                <rect width="${pillW}" height="20" rx="10" fill="${pillBg}" stroke="${strokeCol}" stroke-width="1.2"/>
+                <text x="${pillW / 2}" y="13.5" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="${txtMain}">${svgEsc(lbl)}</text>
+            </g>`;
+        }
+    });
+
+    let nodesSvg = '';
+    Object.values(posMap).forEach(p => {
+        const n = p.node;
+        const col = typeColor(n);
+        const name = String(n.label || n.name || n.device_name || n.id);
+        const shortName = name.length > 24 ? name.slice(0, 23) + '…' : name;
+        const ipTxt = (n.ip_address || n.ip) && (n.ip_address || n.ip) !== '-' && (n.ip_address || n.ip) !== '0' ? (n.ip_address || n.ip) : 'Sin IP';
+        const rackTxt = n.rack ? ` · ${n.rack}` : '';
+        const usedP = Number(n.ports_used ?? n.occupied ?? n.used_ports ?? 0);
+        const totP  = Number(n.ports_total ?? n.ports_count ?? n.ports ?? 0);
+        const pct   = totP > 0 ? Math.min(100, Math.round((usedP / totP) * 100)) : 0;
+        const barCol = pct >= 80 ? '#ef4444' : (pct >= 50 ? '#f59e0b' : '#10b981');
+        const vlanLine = n.vlans ? String(n.vlans).slice(0, 28) : 'VLAN 1 / Trunk';
+
+        nodesSvg += `
+          <g transform="translate(${p.x}, ${p.y})" style="cursor:pointer;" onclick="if(typeof showNodeInspector==='function'){showNodeInspector('${svgEsc(n.id)}');}">
+            <rect width="${p.w}" height="${p.h}" rx="10" fill="${cardBg}" stroke="${cardStroke}" stroke-width="1.5"/>
+            <path d="M 0 10 Q 0 0 10 0 L ${p.w - 10} 0 Q ${p.w} 0 ${p.w} 10 L ${p.w} 22 L 0 22 Z" fill="${col}"/>
+            <text x="10" y="15" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="800" fill="#ffffff">${svgEsc(String(n.type || n.device_type || 'EQUIPO').toUpperCase().slice(0, 18))}</text>
+            <text x="${p.w - 10}" y="15" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#f8fafc">${usedP}/${totP} pts</text>
+            <text x="10" y="42" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="${txtMain}">${svgEsc(shortName)}</text>
+            <text x="10" y="58" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" fill="${txtSub}">${svgEsc((ipTxt + rackTxt).slice(0, 28))}</text>
+            ${isLogical
+              ? `<text x="10" y="76" font-family="Inter, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#38bdf8">${svgEsc(vlanLine)}</text>`
+              : `<rect x="10" y="${p.h - 16}" width="${p.w - 20}" height="7" rx="3.5" fill="${gridStroke}"/>
+                 <rect x="10" y="${p.h - 16}" width="${Math.round(((p.w - 20) * pct) / 100)}" height="7" rx="3.5" fill="${barCol}"/>`
+            }
+          </g>`;
+    });
+
+    const legendSvg = isLogical
+        ? `<text x="28" y="28" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="${txtMain}">TOPOLOGÍA LÓGICA VECTORIAL SVG — INFORME SONDA (${nodesData.length} Equipos · ${(edgesData || []).length} Enlaces 802.1Q)</text>`
+        : `<text x="28" y="28" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="${txtMain}">TOPOLOGÍA FÍSICA VECTORIAL SVG — INFORME SONDA (${nodesData.length} Equipos · ${(edgesData || []).length} Interconexiones)</text>
+           <circle cx="${W - 230}" cy="24" r="5" fill="#ea580c"/><text x="${W - 220}" y="28" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="${txtSub}">Fibra / Troncal</text>
+           <circle cx="${W - 115}" cy="24" r="5" fill="#0284c7"/><text x="${W - 105}" y="28" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="${txtSub}">Cobre / Acceso</text>`;
+
+    container.innerHTML = `
+      <div id="ac_vector_svg_wrap" style="width:100%; height:100%; overflow:auto; background:${bgCanvas};">
+        <svg id="ac_vector_svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="xMidYMin meet" style="background:${bgCanvas}; display:block; min-height:100%;">
+          <defs>
+            <pattern id="acSvgGrid_${isLogical ? 'L' : 'P'}" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="${gridStroke}" stroke-width="0.7"/>
+            </pattern>
+          </defs>
+          <rect width="${W}" height="${H}" fill="url(#acSvgGrid_${isLogical ? 'L' : 'P'})"/>
+          <rect x="0" y="0" width="${W}" height="44" fill="${hdrBg}" stroke="${hdrStroke}" stroke-width="1"/>
+          ${legendSvg}
+          ${edgesSvg}
+          ${nodesSvg}
+        </svg>
+      </div>`;
+}
+
 function changeTopologyLayout(layoutVal) {
     currentLayout = layoutVal;
     renderVisioNetwork();
@@ -2243,6 +2386,32 @@ function showEdgeDetailModalById(edgeId) {
 
 // 13. Exportación PNG de Alta Resolución con Membrete Técnico de Ingeniería
 function exportHighResBlueprint() {
+    // Soporte para exportación en modo Vectorial SVG (Informe SONDA)
+    const vecSvg = document.getElementById('ac_vector_svg');
+    if (vecSvg) {
+        const serializer = new XMLSerializer();
+        const svgStr = serializer.serializeToString(vecSvg);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = function() {
+            const vb = (vecSvg.getAttribute('viewBox') || '0 0 1280 720').split(/\s+/).map(Number);
+            const c = document.createElement('canvas');
+            c.width = (vb[2] || 1280) * 2;
+            c.height = (vb[3] || 720) * 2;
+            const ctx = c.getContext('2d');
+            ctx.scale(2, 2);
+            ctx.drawImage(img, 0, 0, vb[2] || 1280, vb[3] || 720);
+            URL.revokeObjectURL(url);
+            const a = document.createElement('a');
+            a.download = `topologia_vectorial_${new Date().toISOString().slice(0,10)}.png`;
+            a.href = c.toDataURL('image/png');
+            a.click();
+        };
+        img.src = url;
+        return;
+    }
+
     if (!network) return;
     const canvas = document.querySelector('#network_canvas canvas');
     if (!canvas) return;

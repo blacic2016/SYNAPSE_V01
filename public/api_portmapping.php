@@ -1570,8 +1570,8 @@ switch ($action) {
             }
             sort($locations);
 
-            // 2. Get distinct devices with location for client from active manual_portmap_surveys
-            $sql_dev = "SELECT DISTINCT device_name, location, UPPER(TRIM(device_type)) as device_type FROM manual_portmap_surveys WHERE UPPER(client) LIKE UPPER(:client) AND device_name IS NOT NULL AND device_name != '' ORDER BY device_name ASC";
+            // 2. Get distinct devices with city and location for client from active manual_portmap_surveys
+            $sql_dev = "SELECT DISTINCT device_name, ciudad, location, UPPER(TRIM(device_type)) as device_type FROM manual_portmap_surveys WHERE UPPER(client) LIKE UPPER(:client) AND device_name IS NOT NULL AND device_name != '' ORDER BY device_name ASC";
             $stmt_dev = $pdo->prepare($sql_dev);
             $stmt_dev->execute([':client' => '%' . $client_param . '%']);
             $devices = $stmt_dev->fetchAll(PDO::FETCH_ASSOC);
@@ -1609,16 +1609,22 @@ switch ($action) {
     case 'get_connection_graph':
         try {
             $client_param = trim($_GET['client'] ?? 'VILASECA');
+            $city_param = trim($_GET['ciudad'] ?? $_GET['city'] ?? '');
             $location_param = trim($_GET['location'] ?? '');
             $device_param = trim($_GET['device_name'] ?? '');
 
             // Fetch surveys matching client and filters
-            $sql = "SELECT id, client, location, area, device_name, device_type, ports_count, rack, ur_rack, ip_address, ports_data_json FROM manual_portmap_surveys WHERE 1=1";
+            $sql = "SELECT id, client, ciudad, location, area, device_name, device_type, ports_count, rack, ur_rack, ip_address, ports_data_json FROM manual_portmap_surveys WHERE 1=1";
             $params = [];
 
             if (!empty($client_param)) {
                 $sql .= " AND UPPER(client) LIKE UPPER(:client)";
                 $params[':client'] = '%' . $client_param . '%';
+            }
+
+            if (!empty($city_param)) {
+                $sql .= " AND UPPER(TRIM(ciudad)) = UPPER(:ciudad)";
+                $params[':ciudad'] = $city_param;
             }
 
             if (!empty($location_param)) {
