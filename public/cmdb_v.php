@@ -52,43 +52,49 @@ require_once __DIR__ . '/partials/header.php';
     <div class="cmdbv-kpi"><div class="cmdbv-kpi-lbl">Puertos Totales</div><div class="cmdbv-kpi-val" id="kv_ports">0</div></div>
   </div>
 
-  <!-- Filtros en Cascada -->
+  <!-- Filtros en Cascada (Ciudad -> Localidad -> Cuarto -> Tipo -> Clasificación) -->
   <div class="card border shadow-xs mb-3 p-3">
     <div class="row align-items-end" style="row-gap: 8px;">
       <div class="col-md-2 col-sm-6">
-        <label class="small font-weight-bold mb-1">Clasificación</label>
-        <select id="cv_flt_class" class="form-control form-control-sm" onchange="applyCmdbVFilters()">
-          <option value="">Todos</option>
-          <option value="ACTIVO">Activos</option>
-          <option value="PASIVO">Pasivos</option>
-        </select>
-      </div>
-      <div class="col-md-2 col-sm-6">
-        <label class="small font-weight-bold mb-1">Tipo</label>
-        <select id="cv_flt_type" class="form-control form-control-sm" onchange="applyCmdbVFilters()">
-          <option value="">Todos los Tipos</option>
-        </select>
-      </div>
-      <div class="col-md-2 col-sm-6">
-        <label class="small font-weight-bold mb-1">Ciudad</label>
-        <select id="cv_flt_city" class="form-control form-control-sm" onchange="applyCmdbVFilters()">
+        <label class="small font-weight-bold mb-1">1. Ciudad</label>
+        <select id="cv_flt_city" class="form-control form-control-sm" onchange="onCmdbVFilterChange('city')">
           <option value="">Todas las Ciudades</option>
         </select>
       </div>
       <div class="col-md-2 col-sm-6">
-        <label class="small font-weight-bold mb-1">Localidad</label>
-        <select id="cv_flt_loc" class="form-control form-control-sm" onchange="applyCmdbVFilters()">
+        <label class="small font-weight-bold mb-1">2. Localidad</label>
+        <select id="cv_flt_loc" class="form-control form-control-sm" onchange="onCmdbVFilterChange('loc')">
           <option value="">Todas las Localidades</option>
         </select>
       </div>
       <div class="col-md-2 col-sm-6">
-        <label class="small font-weight-bold mb-1">Buscador Rápido</label>
-        <input type="text" id="cv_flt_search" class="form-control form-control-sm" placeholder="Equipo, IP, Rack, Serie..." oninput="applyCmdbVFilters()">
+        <label class="small font-weight-bold mb-1">3. Cuarto</label>
+        <select id="cv_flt_area" class="form-control form-control-sm" onchange="onCmdbVFilterChange('area')">
+          <option value="">Todos los Cuartos</option>
+        </select>
       </div>
       <div class="col-md-2 col-sm-6">
-        <button type="button" class="btn btn-outline-secondary btn-sm btn-block font-weight-bold" onclick="resetCmdbVFilters()">
-          <i class="fas fa-undo mr-1"></i> Limpiar
-        </button>
+        <label class="small font-weight-bold mb-1">4. Tipo</label>
+        <select id="cv_flt_type" class="form-control form-control-sm" onchange="onCmdbVFilterChange('type')">
+          <option value="">Todos los Tipos</option>
+        </select>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <label class="small font-weight-bold mb-1">5. Clasificación</label>
+        <select id="cv_flt_class" class="form-control form-control-sm" onchange="onCmdbVFilterChange('class')">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <label class="small font-weight-bold mb-1">Buscador Rápido</label>
+        <div class="input-group input-group-sm">
+          <input type="text" id="cv_flt_search" class="form-control form-control-sm" placeholder="Equipo, IP, Rack..." oninput="applyCmdbVFilters()">
+          <div class="input-group-append">
+            <button type="button" class="btn btn-outline-secondary font-weight-bold" onclick="resetCmdbVFilters()" title="Limpiar filtros">
+              <i class="fas fa-undo"></i>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -268,40 +274,92 @@ async function loadCmdbVList() {
   }
 }
 
+function fillCmdbVSelect(id, vals, lbl, preserveVal) {
+  const sel = document.getElementById(id);
+  if (!sel) return '';
+  const uniqueMap = new Map();
+  vals.forEach(v => {
+    const clean = String(v ?? '').trim();
+    if (!clean || clean === 'N/A') return;
+    const key = clean.toUpperCase();
+    if (!uniqueMap.has(key)) uniqueMap.set(key, clean);
+  });
+  const arr = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+  sel.innerHTML = `<option value="">${lbl} (${arr.length})</option>` + arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if (preserveVal && arr.includes(preserveVal)) {
+    sel.value = preserveVal;
+  } else {
+    sel.value = '';
+  }
+  return sel.value;
+}
+
 function populateCmdbVSelects() {
-  const fill = (id, vals, lbl) => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const arr = Array.from(new Set(vals.filter(v => v && v !== 'N/A'))).sort();
-    sel.innerHTML = `<option value="">${lbl} (${arr.length})</option>` + arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-  };
-  fill('cv_flt_type', gCmdbVData.map(x => x.device_type), 'Todos los Tipos');
-  fill('cv_flt_city', gCmdbVData.map(x => x.ciudad), 'Todas las Ciudades');
-  fill('cv_flt_loc',  gCmdbVData.map(x => x.location), 'Todas las Localidades');
+  // 1. Ciudad (desde todos los datos)
+  const curCity = document.getElementById('cv_flt_city')?.value || '';
+  const fCity = fillCmdbVSelect('cv_flt_city', gCmdbVData.map(x => x.ciudad), 'Todas las Ciudades', curCity);
+
+  // 2. Localidad (filtrada por Ciudad)
+  const byCity = fCity ? gCmdbVData.filter(x => x.ciudad === fCity) : gCmdbVData;
+  const curLoc = document.getElementById('cv_flt_loc')?.value || '';
+  const fLoc = fillCmdbVSelect('cv_flt_loc', byCity.map(x => x.location), 'Todas las Localidades', curLoc);
+
+  // 3. Cuarto / Área (filtrada por Ciudad + Localidad)
+  const byLoc = fLoc ? byCity.filter(x => x.location === fLoc) : byCity;
+  const curArea = document.getElementById('cv_flt_area')?.value || '';
+  const fArea = fillCmdbVSelect('cv_flt_area', byLoc.map(x => x.area), 'Todos los Cuartos', curArea);
+
+  // 4. Tipo (filtrada por Ciudad + Localidad + Cuarto)
+  const byArea = fArea ? byLoc.filter(x => x.area === fArea) : byLoc;
+  const curType = document.getElementById('cv_flt_type')?.value || '';
+  const fType = fillCmdbVSelect('cv_flt_type', byArea.map(x => x.device_type), 'Todos los Tipos', curType);
+
+  // 5. Clasificación (filtrada por Ciudad + Localidad + Cuarto + Tipo)
+  const byType = fType ? byArea.filter(x => x.device_type === fType) : byArea;
+  const curClass = document.getElementById('cv_flt_class')?.value || '';
+  fillCmdbVSelect('cv_flt_class', byType.map(x => x.classification), 'Todas', curClass);
+}
+
+function onCmdbVFilterChange(level) {
+  // Al cambiar un nivel superior, limpiar los niveles inferiores para cascada estricta
+  const order = ['city', 'loc', 'area', 'type', 'class'];
+  const ids = { city: 'cv_flt_city', loc: 'cv_flt_loc', area: 'cv_flt_area', type: 'cv_flt_type', class: 'cv_flt_class' };
+  const idx = order.indexOf(level);
+  if (idx >= 0) {
+    for (let i = idx + 1; i < order.length; i++) {
+      const el = document.getElementById(ids[order[i]]);
+      if (el) el.value = '';
+    }
+  }
+  populateCmdbVSelects();
+  applyCmdbVFilters();
 }
 
 function resetCmdbVFilters() {
-  ['cv_flt_class','cv_flt_type','cv_flt_city','cv_flt_loc','cv_flt_search'].forEach(id => {
+  ['cv_flt_city','cv_flt_loc','cv_flt_area','cv_flt_type','cv_flt_class','cv_flt_search'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  populateCmdbVSelects();
   applyCmdbVFilters();
 }
 
 function applyCmdbVFilters() {
-  const fClass = document.getElementById('cv_flt_class').value;
-  const fType  = document.getElementById('cv_flt_type').value;
   const fCity  = document.getElementById('cv_flt_city').value;
   const fLoc   = document.getElementById('cv_flt_loc').value;
+  const fArea  = document.getElementById('cv_flt_area').value;
+  const fType  = document.getElementById('cv_flt_type').value;
+  const fClass = document.getElementById('cv_flt_class').value;
   const fQ     = (document.getElementById('cv_flt_search').value || '').toLowerCase().trim();
 
   const list = gCmdbVData.filter(x => {
-    if (fClass && x.classification !== fClass) return false;
-    if (fType && x.device_type !== fType) return false;
     if (fCity && x.ciudad !== fCity) return false;
     if (fLoc && x.location !== fLoc) return false;
+    if (fArea && x.area !== fArea) return false;
+    if (fType && x.device_type !== fType) return false;
+    if (fClass && x.classification !== fClass) return false;
     if (fQ) {
-      const hay = `${x.device_name} ${x.ip_address} ${x.rack} ${x.serial} ${x.vendor} ${x.model} ${x.location} ${x.ciudad}`.toLowerCase();
+      const hay = `${x.device_name} ${x.ip_address} ${x.rack} ${x.serial} ${x.vendor} ${x.model} ${x.location} ${x.area} ${x.ciudad}`.toLowerCase();
       if (!hay.includes(fQ)) return false;
     }
     return true;

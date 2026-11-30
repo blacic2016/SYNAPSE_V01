@@ -164,16 +164,27 @@ $stmtRooms = $pdo->prepare($roomsQuery);
 $stmtRooms->execute($roomsParams);
 $rooms = $stmtRooms->fetchAll(PDO::FETCH_ASSOC);
 
-// Cargar ciudades conocidas para autocompletado (separado para evitar error 1271 de colaciones MySQL)
+// Cargar ciudades conocidas para autocompletado y filtros (incluyendo dc_rooms, dc_racks y ci_instances)
 $cities1 = [];
 $cities2 = [];
+$cities3 = [];
 try {
-    $cities1 = $pdo->query("SELECT DISTINCT city FROM dc_racks WHERE city IS NOT NULL AND city != ''")->fetchAll(PDO::FETCH_COLUMN);
+    $cities1 = $pdo->query("SELECT DISTINCT TRIM(city) FROM dc_racks WHERE city IS NOT NULL AND TRIM(city) != ''")->fetchAll(PDO::FETCH_COLUMN);
 } catch (Exception $e) {}
 try {
-    $cities2 = $pdo->query("SELECT DISTINCT i.hostname FROM ci_instances i JOIN ci_categories c ON i.category_id = c.id WHERE c.name = 'Ciudad' AND i.hostname IS NOT NULL AND i.hostname != ''")->fetchAll(PDO::FETCH_COLUMN);
+    $cities2 = $pdo->query("SELECT DISTINCT TRIM(city) FROM dc_rooms WHERE city IS NOT NULL AND TRIM(city) != ''")->fetchAll(PDO::FETCH_COLUMN);
 } catch (Exception $e) {}
-$knownCities = array_values(array_unique(array_filter(array_merge($cities1, $cities2))));
+try {
+    $cities3 = $pdo->query("SELECT DISTINCT TRIM(i.hostname) FROM ci_instances i JOIN ci_categories c ON i.category_id = c.id WHERE c.name = 'Ciudad' AND i.hostname IS NOT NULL AND TRIM(i.hostname) != ''")->fetchAll(PDO::FETCH_COLUMN);
+} catch (Exception $e) {}
+$cityMap = [];
+foreach (array_merge($cities2, $cities1, $cities3) as $cVal) {
+    $cClean = trim((string)$cVal);
+    if ($cClean === '') continue;
+    $cKey = mb_strtoupper($cClean, 'UTF-8');
+    if (!isset($cityMap[$cKey])) $cityMap[$cKey] = $cClean;
+}
+$knownCities = array_values($cityMap);
 sort($knownCities, SORT_NATURAL | SORT_FLAG_CASE);
 if (empty($knownCities)) {
     $knownCities = ['Quito', 'Guayaquil', 'Cuenca', 'Daule', 'Amaguaña'];

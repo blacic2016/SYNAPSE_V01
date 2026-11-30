@@ -1548,6 +1548,35 @@ body.dark-mode {
                             </div>
                         </div>
 
+                        <!-- Filtros en Cascada para Equipos Portmapping (Ciudad -> Sede -> Cuarto -> Equipo) -->
+                        <div class="px-3 py-2 border-bottom" id="eq_cascade_filters" style="background: rgba(148,163,184,0.08);">
+                            <div class="row align-items-end" style="row-gap: 8px;">
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-city text-primary mr-1"></i>1. Ciudad</label>
+                                    <select id="eq_flt_city" class="form-control form-control-sm" onchange="onEqCascadeFilterChange('city')">
+                                        <option value="">Todas las Ciudades</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-map-marker-alt text-danger mr-1"></i>2. Sede / Localidad</label>
+                                    <select id="eq_flt_location" class="form-control form-control-sm" onchange="onEqCascadeFilterChange('location')">
+                                        <option value="">Todas las Sedes</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <label class="small font-weight-bold mb-1 d-block"><i class="fas fa-door-open text-info mr-1"></i>3. Cuarto / Área</label>
+                                    <select id="eq_flt_area" class="form-control form-control-sm" onchange="onEqCascadeFilterChange('area')">
+                                        <option value="">Todos los Cuartos</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm btn-block font-weight-bold" onclick="resetEqCascadeFilters()">
+                                        <i class="fas fa-undo mr-1"></i> Limpiar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="card-body p-4 bg-light">
                             <!-- Spinner mientras carga -->
                             <div id="eq_loading_spinner" class="text-center py-5" style="display: none;">
@@ -2084,34 +2113,46 @@ body.dark-mode {
                         </div>
                     </div>
 
-                    <!-- BARRA DE FILTROS EN TIEMPO REAL -->
+                    <!-- BARRA DE FILTROS EN TIEMPO REAL (CASCADA: CIUDAD -> LOCALIDAD -> CUARTO -> TIPO) -->
                     <div class="card border shadow-xs mb-4" style="border-radius: 10px;">
                         <div class="card-body p-3 bg-light">
-                            <div class="row align-items-center">
-                                <div class="col-md-3 mb-2 mb-md-0">
-                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i> Filtrar por Sede / Localidad:</label>
-                                    <select id="an_filter_location" class="custom-select custom-select-sm font-weight-bold" onchange="applyAnalysisFilters()">
+                            <div class="row align-items-end" style="row-gap: 8px;">
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-city text-primary mr-1"></i> 1. Ciudad:</label>
+                                    <select id="an_filter_city" class="custom-select custom-select-sm font-weight-bold" onchange="onAnalysisCascadeChange('city')">
+                                        <option value="all">Todas las Ciudades</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i> 2. Localidad:</label>
+                                    <select id="an_filter_location" class="custom-select custom-select-sm font-weight-bold" onchange="onAnalysisCascadeChange('location')">
                                         <option value="all">Todas las Localidades</option>
                                     </select>
                                 </div>
-                                <div class="col-md-3 mb-2 mb-md-0">
-                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-layer-group text-primary mr-1"></i> Filtrar por Tipo de Equipo:</label>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-door-open text-info mr-1"></i> 3. Cuarto:</label>
+                                    <select id="an_filter_area" class="custom-select custom-select-sm font-weight-bold" onchange="onAnalysisCascadeChange('area')">
+                                        <option value="all">Todos los Cuartos</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-layer-group text-primary mr-1"></i> 4. Tipo:</label>
                                     <select id="an_filter_type" class="custom-select custom-select-sm font-weight-bold" onchange="applyAnalysisFilters()">
                                         <option value="all">Todos los Tipos</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4 mb-2 mb-md-0">
-                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-search text-secondary mr-1"></i> Búsqueda Rápida en Análisis:</label>
+                                <div class="col-md-3 col-sm-8">
+                                    <label class="small font-weight-bold text-navy mb-1"><i class="fas fa-search text-secondary mr-1"></i> Búsqueda Rápida:</label>
                                     <div class="input-group input-group-sm">
-                                        <input type="text" id="an_filter_search" class="form-control" placeholder="Buscar por equipo, rack, IP..." oninput="applyAnalysisFilters()">
+                                        <input type="text" id="an_filter_search" class="form-control" placeholder="Equipo, rack, IP..." oninput="applyAnalysisFilters()">
                                         <div class="input-group-append">
                                             <button class="btn btn-outline-secondary" type="button" onclick="clearAnalysisSearch()"><i class="fas fa-times"></i></button>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-2 text-right pt-md-3">
-                                    <button class="btn btn-outline-navy btn-sm btn-block font-weight-bold" onclick="resetAnalysisFilters()">
-                                        <i class="fas fa-undo mr-1"></i> Restablecer
+                                <div class="col-md-1 col-sm-4">
+                                    <button class="btn btn-outline-navy btn-sm btn-block font-weight-bold" onclick="resetAnalysisFilters()" title="Restablecer filtros">
+                                        <i class="fas fa-undo"></i>
                                     </button>
                                 </div>
                             </div>
@@ -3566,11 +3607,7 @@ async function loadEquipmentPortmappingTab(targetId) {
     }
 }
 
-function populateEquipmentSelector(selectedId) {
-    const sel = document.getElementById('eq_device_selector');
-    if (!sel) return;
-    sel.innerHTML = '';
-    
+function getEqBaseSurveysList() {
     const urlParams = new URLSearchParams(window.location.search);
     const clientParam = (urlParams.get('cliente') || '').toUpperCase();
     let list = cachedManualSurveys || [];
@@ -3578,21 +3615,85 @@ function populateEquipmentSelector(selectedId) {
         const filtered = list.filter(s => (s.client || '').toUpperCase() === clientParam);
         if (filtered.length > 0) list = filtered;
     }
+    return list;
+}
+
+function fillEqCascadeSelect(id, vals, lbl, preserveVal) {
+    const sel = document.getElementById(id);
+    if (!sel) return '';
+    const map = new Map();
+    vals.forEach(v => {
+        const clean = String(v ?? '').trim();
+        if (!clean || clean === 'N/A' || clean === '-') return;
+        const key = clean.toUpperCase();
+        if (!map.has(key)) map.set(key, clean);
+    });
+    const arr = Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+    sel.innerHTML = `<option value="">${lbl} (${arr.length})</option>` + arr.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if (preserveVal && arr.includes(preserveVal)) {
+        sel.value = preserveVal;
+    } else {
+        sel.value = '';
+    }
+    return sel.value;
+}
+
+function onEqCascadeFilterChange(level) {
+    if (level === 'city') {
+        const l = document.getElementById('eq_flt_location'); if (l) l.value = '';
+        const a = document.getElementById('eq_flt_area'); if (a) a.value = '';
+    } else if (level === 'location') {
+        const a = document.getElementById('eq_flt_area'); if (a) a.value = '';
+    }
+    populateEquipmentSelector(null, true);
+}
+
+function resetEqCascadeFilters() {
+    ['eq_flt_city', 'eq_flt_location', 'eq_flt_area'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    populateEquipmentSelector(null, false);
+}
+
+function populateEquipmentSelector(selectedId, autoSelectFirst = false) {
+    const sel = document.getElementById('eq_device_selector');
+    if (!sel) return;
+    sel.innerHTML = '';
+
+    const baseList = getEqBaseSurveysList();
+    const curCity = document.getElementById('eq_flt_city')?.value || '';
+    const fCity = fillEqCascadeSelect('eq_flt_city', baseList.map(s => s.ciudad), 'Todas las Ciudades', curCity);
+
+    const byCity = fCity ? baseList.filter(s => String(s.ciudad || '').trim() === fCity) : baseList;
+    const curLoc = document.getElementById('eq_flt_location')?.value || '';
+    const fLoc = fillEqCascadeSelect('eq_flt_location', byCity.map(s => s.location), 'Todas las Sedes', curLoc);
+
+    const byLoc = fLoc ? byCity.filter(s => String(s.location || '').trim() === fLoc) : byCity;
+    const curArea = document.getElementById('eq_flt_area')?.value || '';
+    const fArea = fillEqCascadeSelect('eq_flt_area', byLoc.map(s => s.area), 'Todos los Cuartos', curArea);
+
+    const list = fArea ? byLoc.filter(s => String(s.area || '').trim() === fArea) : byLoc;
 
     if (list.length === 0) {
-        sel.innerHTML = '<option value="">No hay equipos registrados</option>';
+        sel.innerHTML = '<option value="">No hay equipos con este filtro</option>';
         return;
     }
 
     list.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.id;
-        opt.textContent = `${s.device_name || 'Equipo #' + s.id} (${(s.device_type || 'HARDWARE').toUpperCase()}) - ${s.location || 'Sede'} - Rack: ${s.rack || 'N/A'}`;
+        opt.textContent = `${s.device_name || 'Equipo #' + s.id} (${(s.device_type || 'HARDWARE').toUpperCase()}) - ${s.ciudad || ''} · ${s.location || 'Sede'} - Rack: ${s.rack || 'N/A'}`;
         if (selectedId && Number(selectedId) === Number(s.id)) {
             opt.selected = true;
         }
         sel.appendChild(opt);
     });
+
+    if (autoSelectFirst && list.length > 0) {
+        sel.value = list[0].id;
+        openEquipmentPortmapping(list[0].id);
+    }
 }
 
 function onEquipmentSelectorChange(newId) {
@@ -8542,41 +8643,77 @@ async function loadSurveyAnalysisTab(forceReload = false) {
     }
 }
 
+let g_anFilterCity = 'all';
+let g_anFilterArea = 'all';
+
+function fillAnCascadeSelect(sel, values, placeholder, currentVal) {
+    if (!sel) return 'all';
+    const counts = new Map();
+    values.forEach(v => {
+        const clean = String(v ?? '').trim();
+        if (!clean || clean === 'N/A' || clean === '-') return;
+        counts.set(clean, (counts.get(clean) || 0) + 1);
+    });
+    const keys = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' }));
+    let opts = `<option value="all">${placeholder} (${keys.length})</option>`;
+    keys.forEach(k => {
+        opts += `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${counts.get(k)} equipos)</option>`;
+    });
+    sel.innerHTML = opts;
+    if (currentVal && currentVal !== 'all' && counts.has(currentVal)) {
+        sel.value = currentVal;
+    } else {
+        sel.value = 'all';
+    }
+    return sel.value;
+}
+
 function populateAnalysisDropdowns() {
     if (!g_vilasecaAnalysisData) return;
+    const allDevs = g_vilasecaAnalysisData.all_devices || [];
 
-    // Localidades
-    const locSelect = document.getElementById('an_filter_location');
-    if (locSelect) {
-        let currentLoc = locSelect.value || 'all';
-        let locOptions = '<option value="all">Todas las Localidades (' + (g_vilasecaAnalysisData.by_location.length) + ')</option>';
-        g_vilasecaAnalysisData.by_location.forEach(l => {
-            locOptions += `<option value="${escapeHtml(l.location)}">${escapeHtml(l.location)} (${l.devices} equipos)</option>`;
-        });
-        locSelect.innerHTML = locOptions;
-        locSelect.value = currentLoc;
-    }
-
-    // Tipos
+    const citySelect = document.getElementById('an_filter_city');
+    const locSelect  = document.getElementById('an_filter_location');
+    const areaSelect = document.getElementById('an_filter_area');
     const typeSelect = document.getElementById('an_filter_type');
-    if (typeSelect) {
-        let currentType = (typeSelect.value || 'all').toUpperCase();
-        let typeOptions = '<option value="all">Todos los Tipos (' + (g_vilasecaAnalysisData.by_type.length) + ')</option>';
-        g_vilasecaAnalysisData.by_type.forEach(t => {
-            const tUpper = (t.type || '').toUpperCase();
-            typeOptions += `<option value="${escapeHtml(tUpper)}">${escapeHtml(tUpper)} (${t.devices} equipos)</option>`;
-        });
-        typeSelect.innerHTML = typeOptions;
-        typeSelect.value = (currentType === 'ALL') ? 'all' : currentType;
+
+    const fCity = fillAnCascadeSelect(citySelect, allDevs.map(d => d.ciudad || 'Sin Ciudad'), 'Todas las Ciudades', citySelect ? citySelect.value : 'all');
+    const byCity = fCity !== 'all' ? allDevs.filter(d => String(d.ciudad || 'Sin Ciudad').trim() === fCity) : allDevs;
+
+    const fLoc = fillAnCascadeSelect(locSelect, byCity.map(d => d.location), 'Todas las Localidades', locSelect ? locSelect.value : 'all');
+    const byLoc = fLoc !== 'all' ? byCity.filter(d => String(d.location || '').trim() === fLoc) : byCity;
+
+    const fArea = fillAnCascadeSelect(areaSelect, byLoc.map(d => d.area || 'General'), 'Todos los Cuartos', areaSelect ? areaSelect.value : 'all');
+    const byArea = fArea !== 'all' ? byLoc.filter(d => String(d.area || 'General').trim() === fArea) : byLoc;
+
+    fillAnCascadeSelect(typeSelect, byArea.map(d => (d.device_type || '').toUpperCase()), 'Todos los Tipos', typeSelect ? (typeSelect.value === 'all' ? 'all' : typeSelect.value.toUpperCase()) : 'all');
+}
+
+function onAnalysisCascadeChange(level) {
+    if (level === 'city') {
+        const l = document.getElementById('an_filter_location'); if (l) l.value = 'all';
+        const a = document.getElementById('an_filter_area'); if (a) a.value = 'all';
+        const t = document.getElementById('an_filter_type'); if (t) t.value = 'all';
+    } else if (level === 'location') {
+        const a = document.getElementById('an_filter_area'); if (a) a.value = 'all';
+        const t = document.getElementById('an_filter_type'); if (t) t.value = 'all';
+    } else if (level === 'area') {
+        const t = document.getElementById('an_filter_type'); if (t) t.value = 'all';
     }
+    populateAnalysisDropdowns();
+    applyAnalysisFilters();
 }
 
 function applyAnalysisFilters() {
+    const citySelect = document.getElementById('an_filter_city');
     const locSelect = document.getElementById('an_filter_location');
+    const areaSelect = document.getElementById('an_filter_area');
     const typeSelect = document.getElementById('an_filter_type');
     const searchInput = document.getElementById('an_filter_search');
 
+    g_anFilterCity = citySelect ? citySelect.value : 'all';
     g_anFilterLocation = locSelect ? locSelect.value : 'all';
+    g_anFilterArea = areaSelect ? areaSelect.value : 'all';
     g_anFilterType = typeSelect ? typeSelect.value : 'all';
     g_anFilterSearch = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
@@ -8584,19 +8721,26 @@ function applyAnalysisFilters() {
 }
 
 function resetAnalysisFilters() {
+    const citySelect = document.getElementById('an_filter_city');
     const locSelect = document.getElementById('an_filter_location');
+    const areaSelect = document.getElementById('an_filter_area');
     const typeSelect = document.getElementById('an_filter_type');
     const searchInput = document.getElementById('an_filter_search');
 
+    if (citySelect) citySelect.value = 'all';
     if (locSelect) locSelect.value = 'all';
+    if (areaSelect) areaSelect.value = 'all';
     if (typeSelect) typeSelect.value = 'all';
     if (searchInput) searchInput.value = '';
 
+    g_anFilterCity = 'all';
     g_anFilterLocation = 'all';
+    g_anFilterArea = 'all';
     g_anFilterType = 'all';
     g_anFilterSearch = '';
     g_anSelectedRackLocation = 'all';
 
+    populateAnalysisDropdowns();
     renderSurveyAnalysisDashboard();
 }
 
@@ -8629,10 +8773,12 @@ function renderSurveyAnalysisDashboard() {
     // Filtrar equipos
     const allDevs = g_vilasecaAnalysisData.all_devices || [];
     let filteredDevs = allDevs.filter(d => {
+        if (g_anFilterCity !== 'all' && String(d.ciudad || 'Sin Ciudad').trim() !== g_anFilterCity) return false;
         if (g_anFilterLocation !== 'all' && d.location !== g_anFilterLocation) return false;
+        if (g_anFilterArea !== 'all' && String(d.area || 'General').trim() !== g_anFilterArea) return false;
         if (g_anFilterType !== 'all' && (d.device_type || '').toUpperCase() !== g_anFilterType.toUpperCase()) return false;
         if (g_anFilterSearch) {
-            const str = (d.device_name + ' ' + d.device_type + ' ' + d.location + ' ' + d.rack + ' ' + (d.ip_address || '')).toLowerCase();
+            const str = (d.device_name + ' ' + d.device_type + ' ' + (d.ciudad || '') + ' ' + d.location + ' ' + (d.area || '') + ' ' + d.rack + ' ' + (d.ip_address || '')).toLowerCase();
             if (!str.includes(g_anFilterSearch)) return false;
         }
         return true;

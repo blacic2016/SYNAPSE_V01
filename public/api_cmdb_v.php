@@ -100,7 +100,12 @@ try {
     if ($action === 'list') {
         $client = trim($_GET['cliente'] ?? 'VILASECA');
         $sql = "
-            SELECT s.id, s.client, s.ciudad, s.location, s.area, s.rack, s.ur_rack,
+            SELECT s.id, s.client,
+                   COALESCE(
+                       (SELECT NULLIF(TRIM(rm.city), '') FROM dc_rooms rm WHERE UPPER(TRIM(rm.location)) COLLATE utf8mb4_general_ci = UPPER(TRIM(s.location)) COLLATE utf8mb4_general_ci AND rm.city IS NOT NULL AND TRIM(rm.city) != '' LIMIT 1),
+                       s.ciudad
+                   ) AS ciudad,
+                   s.location, s.area, s.rack, s.ur_rack,
                    s.device_name, s.device_label, s.device_type, s.vendor, s.model, s.serial,
                    COALESCE(
                        NULLIF(NULLIF(NULLIF(TRIM(s.ip_address), ''), '-'), '0'),

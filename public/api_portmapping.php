@@ -1079,6 +1079,7 @@ switch ($action) {
                     'device_name' => $s['device_name'],
                     'device_label' => $s['device_label'] ?: '',
                     'device_type' => $dev_type,
+                    'ciudad' => trim($s['ciudad'] ?: 'Sin Ciudad'),
                     'location' => $loc,
                     'area' => $s['area'] ?: '',
                     'rack' => $rack,
